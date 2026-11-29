@@ -1,5 +1,5 @@
 import { useRef, useLayoutEffect } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "cn";
 import {
   PlusIcon,
@@ -16,12 +16,14 @@ export default function Composer({
   handleSend,
   hasMessages,
   status,
+  hasSelection,
 }: {
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
   handleSend: () => void;
   hasMessages: boolean;
   status: ChatStatus;
+  hasSelection: boolean;
 }) {
   const canSend = input.trim().length > 0;
   const busy = status === "streaming" || status === "submitted";
@@ -41,42 +43,45 @@ export default function Composer({
         setInput={setInput}
         handleSend={handleSend}
         hasMessages={hasMessages}
+        placeholder={hasSelection ? "Ask Ripple about this" : undefined}
       />
 
       <div className="flex items-center gap-2">
-        <Button>
-          <MicIcon
-            size={20}
-            strokeWidth={2}
-            className="text-zinc-50 opacity-40"
-          />
-        </Button>
-
-        {(canSend || busy) && (
-          <Button
-            className={cn(
-              "bg-zinc-900/20 text-zinc-50 transition-colors duration-70",
-            )}
-            onClick={handleSend}
-          >
-            {status === "streaming" ? (
-              <SquareIcon
-                size={16}
-                strokeWidth={2}
-                fill="currentColor"
-                className="opacity-90"
-              />
-            ) : status === "submitted" ? (
-              <LoaderIcon
-                size={20}
-                strokeWidth={2}
-                className="opacity-90 animate-spin"
-              />
-            ) : (
-              <ArrowUpIcon size={20} strokeWidth={2} className="opacity-90" />
-            )}
+        <AnimatePresence mode="popLayout">
+          <Button>
+            <MicIcon
+              size={20}
+              strokeWidth={2}
+              className="text-zinc-50 opacity-40"
+            />
           </Button>
-        )}
+
+          {(canSend || busy) && (
+            <Button
+              className={cn(
+                "bg-zinc-900/20 text-zinc-50 transition-colors duration-70",
+              )}
+              onClick={handleSend}
+            >
+              {status === "streaming" ? (
+                <SquareIcon
+                  size={16}
+                  strokeWidth={2}
+                  fill="currentColor"
+                  className="opacity-90"
+                />
+              ) : status === "submitted" ? (
+                <LoaderIcon
+                  size={20}
+                  strokeWidth={2}
+                  className="opacity-90 animate-spin"
+                />
+              ) : (
+                <ArrowUpIcon size={20} strokeWidth={2} className="opacity-90" />
+              )}
+            </Button>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -87,11 +92,13 @@ const Prompt = ({
   setInput,
   handleSend,
   hasMessages,
+  placeholder = "Ask Ripple",
 }: {
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
   handleSend: () => void;
   hasMessages: boolean;
+  placeholder?: string;
 }) => {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -127,7 +134,7 @@ const Prompt = ({
 
       {input.trim().length < 1 && (
         <div className="absolute inset-0 text-zinc-50/60 pointer-events-none flex items-center justify-start p-2">
-          <p>{hasMessages ? "Ask Ripple a follow-up" : "Ask Ripple"}</p>
+          <p>{hasMessages ? "Ask Ripple a follow-up" : placeholder}</p>
         </div>
       )}
     </motion.div>
@@ -150,6 +157,7 @@ const Button = ({
       layout
       initial={{ scale: 0.6, opacity: 0, filter: "blur(4px)" }}
       animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }}
+      exit={{ scale: 0.6, opacity: 0, filter: "blur(4px)" }}
       transition={{ duration: 0.24, ease: "easeInOut" }}
       onClick={onClick}
       disabled={disabled}

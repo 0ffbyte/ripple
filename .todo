@@ -1,9 +1,9 @@
 ## Tickets v1.0:
 
-[ ] prepare for launch ripple.artntek.co ...
-
 [ ] finish popup control center ...
-[ ] introduce voice input ...
+
+[x] dynamic router for both intent and thinking
+[x] with selection
 
 [x] introduce vision
 
@@ -25,10 +25,27 @@
 
 ## Scribbles:
 
-we're in deep shit, but i think i have a plan:
+We're in a tough spot, but I have a plan.
 
-- focus on launching one product per month, starting with ripple v1.
-- build the marketing page for it, published on main domain \_.artntek.co
-- release it and share progress with the public
-- await new work offers
-- repeat
+**Phase 1: Ship and prove it**
+
+- Launch one product per month, starting with Ripple v1 (product and marketing).
+- Rewire and relaunch Typewerk as a paid product at $9.99. 500 paying users gets us the visa.
+- Keep building in public.
+
+**Phase 2: Turn the proof into a service**
+
+Once we've shown what we can build, we launch a productized design engineering service under Artntek:
+
+- Fixed price per package, with a retainer offered after launch.
+- Always collect payment before the work, never after.
+
+| Package      | Price         |
+| ------------ | ------------- |
+| Launch site  | $3k to $8k    |
+| Brand + site | $6k to $15k   |
+| MVP          | $10k to $30k+ |
+
+MVP pricing depends on features.
+
+**The result:** products earning passively while paid projects bring in steady revenue.

@@ -14,6 +14,19 @@ export async function resolveTab(
   return { tabId: active.id, title: active.title ?? "" };
 }
 
+export async function getActiveTab(): Promise<{
+  tabId: number;
+  title: string;
+  url: string;
+} | null> {
+  const [active] = await browser.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
+  if (active?.id === undefined) return null;
+  return { tabId: active.id, title: active.title ?? "", url: active.url ?? "" };
+}
+
 const AGENT_GROUP_TITLE = "Ripple";
 const AGENT_GROUP_COLOR = "blue"; // grey | blue | red | yellow | green | pink | purple | cyan | orange
 
@@ -56,61 +69,58 @@ interface TabContent {
 }
 
 // Waiter v1.0
-export async function waitForTab(
-  tabId: number,
-  timeoutMs = 15_000,
-): Promise<void> {
-  const start = Date.now();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-  // wait for the tab to load, unless it already has
-  const current = await browser.tabs.get(tabId);
-  if (!(current.status === "complete" && current.url?.startsWith("http"))) {
-    await new Promise<void>((resolve, reject) => {
-      const cleanup = () => {
-        clearTimeout(timer);
-        browser.tabs.onUpdated.removeListener(onUpdated);
-        browser.tabs.onRemoved.removeListener(onRemoved);
-      };
-
-      const onUpdated = (
-        id: number,
-        info: { status?: string },
-        tab: { url?: string },
-      ) => {
-        if (
-          id === tabId &&
-          info.status === "complete" &&
-          tab.url?.startsWith("http")
-        ) {
-          cleanup();
-          resolve();
-        }
-      };
-
-      const onRemoved = (id: number) => {
-        if (id === tabId) {
-          cleanup();
-          reject(
-            new Error("Search tab was closed before it finished loading."),
-          );
-        }
-      };
-
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error("Timed out waiting for the search page to load."));
-      }, timeoutMs);
-
-      browser.tabs.onUpdated.addListener(onUpdated);
-      browser.tabs.onRemoved.addListener(onRemoved);
+async function pageContains(tabId: number, text: string): Promise<boolean> {
+  try {
+    const [res] = await browser.scripting.executeScript({
+      target: { tabId },
+      args: [text],
+      // Runs inside the page, so it must be self-contained.
+      func: (text: string) => {
+        const norm = (s: string) =>
+          s
+            .normalize("NFKD")
+            .replace(/\p{M}+/gu, "") // strip diacritics
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, " ") // punctuation/whitespace -> space
+            .trim();
+        return norm(document.body?.innerText ?? "").includes(norm(text));
+      },
     });
+    return res?.result === true;
+  } catch {
+    return false; // injection can fail mid-navigation; the caller will retry
   }
 }
 
+export async function waitForTab(
+  tabId: number,
+  stopReason?: string,
+  timeoutMs = 12_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let loaded = false;
+
+  while (Date.now() < deadline) {
+    const tab = await browser.tabs.get(tabId).catch(() => null);
+    if (!tab) throw new Error("Search tab was closed.");
+
+    loaded = tab.status === "complete" && !!tab.url?.startsWith("http");
+    if (loaded && (!stopReason || (await pageContains(tabId, stopReason)))) {
+      return;
+    }
+    await sleep(250);
+  }
+
+  // Same as before: a missing keyword times out quietly, a page that never loads throws.
+  if (!loaded)
+    throw new Error("Timed out waiting for the search page to load.");
+}
 // Extractor v1.0
 export async function extractTabContent(
   tabId: number,
-  maxLength: number = 4500,
+  maxLength: number = 4000,
 ): Promise<TabContent> {
   const [res] = await browser.scripting.executeScript({
     target: { tabId },
@@ -221,23 +231,6 @@ export async function extractTabContent(
         .trim()
         .slice(0, maxLength);
 
-      // 4. Extract images
-      const images = [...root.querySelectorAll("img")]
-        .map((img) => ({
-          url: img.currentSrc || img.src,
-          width: img.naturalWidth,
-          height: img.naturalHeight,
-        }))
-        .filter(
-          ({ width, height }) =>
-            width > 0 &&
-            height > 0 &&
-            width / height >= 0.2 &&
-            width / height <= 4,
-        )
-        .sort((a, b) => b.width * b.height - a.width * a.height)
-        .slice(0, 5);
-
       return {
         title: document.title,
         url: location.href,
@@ -255,10 +248,10 @@ export async function extractTabContent(
 }
 
 // Capture the visible tab. Call this before the chat overlay mounts.
-const tabShots = new Map<number, string>();
+export const tabShots = new Map<number, string>();
 export async function screenshotTab(
   tabId: number,
-  quality: number = 30,
+  quality: number = 20,
 ): Promise<string> {
   const tab = await browser.tabs.get(tabId);
   if (!tab) throw new Error("No tab found");

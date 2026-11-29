@@ -1,15 +1,22 @@
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useChat } from "@ai-sdk/react";
 import { portTransport } from "@/lib/ai/transport";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { unlockAudio } from "@/lib/audio";
 import Thread from "./thread";
 import Surface from "./surface";
 import Composer from "./chat/composer";
-import type { FileUIPart } from "ai";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 
-export default function ChatOverlayShell({ image }: { image: string }) {
+export default function ChatOverlayShell({
+  selection,
+  closing = false,
+  onClosed,
+}: {
+  selection: string;
+  closing?: boolean;
+  onClosed?: () => void;
+}) {
   const { messages, sendMessage, status, stop, error, regenerate } =
     useChat<RippleUIMessage>({
       transport: portTransport,
@@ -17,7 +24,7 @@ export default function ChatOverlayShell({ image }: { image: string }) {
 
   // Composer input
   const [input, setInput] = useState("");
-  const screenshotSent = useRef(false);
+  const [hasSelection, setHasSelection] = useState(!!selection.trim());
 
   // Thread resize
   const [threadCollapsed, setThreadCollapsed] = useState(false);
@@ -30,6 +37,13 @@ export default function ChatOverlayShell({ image }: { image: string }) {
     window.addEventListener("scroll", collapseThread, { passive: true });
     return () => window.removeEventListener("scroll", collapseThread);
   }, []);
+
+  // Unmount after the exit animation
+  useEffect(() => {
+    if (!closing || !onClosed) return;
+    const id = setTimeout(onClosed, 200);
+    return () => clearTimeout(id);
+  }, [closing, onClosed]);
 
   // Inference status
   const busy = status === "submitted" || status === "streaming";
@@ -44,25 +58,34 @@ export default function ChatOverlayShell({ image }: { image: string }) {
     }
     if (!text) return;
 
-    if (!screenshotSent.current && image) {
-      screenshotSent.current = true;
-      const file: FileUIPart = {
-        type: "file",
-        mediaType: mediaTypeFromDataUrl(image),
-        url: image,
-        filename: "screenshot.jpg",
-      };
-      sendMessage({ text, files: [file] });
-    } else {
-      sendMessage({ text });
-    }
+    sendMessage({
+      parts: [
+        ...(hasSelection
+          ? [
+              {
+                type: "data-selection" as const,
+                data: { text: selection.trim() },
+              },
+            ]
+          : []),
+        { type: "text" as const, text },
+      ],
+    });
     setInput("");
+    setHasSelection(false);
   }
 
   return (
     <motion.div
       className="grid w-135 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-3 pointer-events-auto"
       style={{ height }}
+      initial={false}
+      animate={
+        closing
+          ? { opacity: 0, y: 0, filter: "blur(8px)" }
+          : { opacity: 1, y: 0 }
+      }
+      transition={{ duration: 0.2, ease: "easeIn" }}
       onPointerDownCapture={unlockAudio}
     >
       <Thread
@@ -97,6 +120,7 @@ export default function ChatOverlayShell({ image }: { image: string }) {
           handleSend={handleSend}
           hasMessages={hasMessages}
           status={status}
+          hasSelection={hasSelection}
         />
       </Surface>
     </motion.div>
@@ -110,11 +134,6 @@ const RESISTANCE = 0.55;
 const BAND = 60;
 
 // Rubber band function
-function mediaTypeFromDataUrl(dataUrl: string): string {
-  const match = /^data:([^;,]+)/.exec(dataUrl);
-  return match?.[1] ?? "image/jpeg";
-}
-
 const rubberBand = (value: number) => {
   const edge = value < MIN ? MIN : value > MAX ? MAX : null;
   if (edge === null) return value;

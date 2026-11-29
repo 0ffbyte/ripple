@@ -20,6 +20,7 @@
     "@streamdown/code": "^2.0.0",
     "ai": "^7.0.143",
     "cn": "^0.4.0",
+    "countries-and-timezones": "^3.11.0",
     "lucide-react": "^1.54.0",
     "minisearch": "^7.2.0",
     "motion": "^13.4.6",

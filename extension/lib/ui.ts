@@ -16,3 +16,23 @@ export const groupByTurn = (messages: RippleUIMessage[]): Turn[] => {
 
   return turns;
 };
+
+function messageText(message: RippleUIMessage): string {
+  return message.parts
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .join(" ")
+    .trim();
+}
+
+export function getTurn(messages: RippleUIMessage[], depth = 2): string {
+  return groupByTurn(messages)
+    .slice(-Math.max(1, depth))
+    .map((turn) =>
+      turn.messages
+        .map((message) => messageText(message))
+        .filter(Boolean)
+        .join("\n"),
+    )
+    .filter(Boolean)
+    .join("\n\n");
+}

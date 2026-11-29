@@ -6,11 +6,9 @@ import {
   resolveTab,
   waitForTab,
 } from "@/lib/browser";
+import { getLocationContext } from "./system";
 
 const DEFERRED = false; // eanbles toolSearch
-
-const clamp = (n: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, n));
 
 /* -------------------------------------------------------------------------- */
 /*  Page content                                                              */
@@ -18,13 +16,14 @@ const clamp = (n: number, min: number, max: number) =>
 
 const readTab = tool({
   deferLoading: DEFERRED,
-  description: "Read a tab's text. Use active tab as default.",
+  description:
+    "Read the content of the current browser tab. Use ONLY when the user asks about, summarizes, explains, analyzes, or references the current webpage. Do not use for general knowledge questions.",
   inputSchema: z.object({
     tabId: z
       .number()
       .int()
       .optional()
-      .describe("Tab id. Defaults to the active tab."),
+      .describe("Tab id to read. Leave blank to use the active tab."),
   }),
   async *execute({ tabId }) {
     try {
@@ -34,11 +33,13 @@ const readTab = tool({
       yield { title: tab.title };
 
       const content = await extractTabContent(tab.tabId);
+      const { favIconUrl } = await browser.tabs.get(tab.tabId);
 
       yield {
         tabId: tab.tabId,
         title: content.title,
         url: content.url,
+        icon: favIconUrl,
         text: content.text,
       };
 
@@ -62,22 +63,23 @@ const listTabs = tool({
   inputSchema: z.object({}),
   execute: async () => {
     const tabs = await browser.tabs.query({});
-    const summaries = await Promise.all(
-      tabs.map(async (t) => {
-        const content = await extractTabContent(t.id as number, 1000);
-        return content.text;
-      }),
-    );
+    const validTabs = tabs.filter((t) => t.id && t.url?.startsWith("http"));
+
     return {
-      tabs: tabs
-        .filter((t) => t.id !== undefined)
-        .map((t, index) => ({
-          tabId: t.id as number,
-          title: t.title ?? "",
-          summary: summaries[index] ?? "",
-          active: t.active ?? false,
-          pinned: t.pinned ?? false,
-        })),
+      tabs: await Promise.all(
+        validTabs.map(async (t) => {
+          const content = await extractTabContent(t.id!, 1000);
+
+          return {
+            tabId: t.id!,
+            title: t.title ?? "",
+            summary: content.text,
+            icon: t.favIconUrl ?? "",
+            active: t.active ?? false,
+            pinned: t.pinned ?? false,
+          };
+        }),
+      ),
     };
   },
 });
@@ -89,9 +91,14 @@ const listTabs = tool({
 const searchWeb = tool({
   deferLoading: DEFERRED,
   description:
-    "Search Google using a query. Returns the search results title, URL, and text.",
+    "Search Google using a question. Returns the search results title, URL, and text.",
   inputSchema: z.object({
-    query: z.string().min(1).describe("The Google search query."),
+    query: z
+      .string()
+      .min(1)
+      .describe(
+        "The Google search query.Compose a detailed question to search for. E.g. 'What is the weather in Tokyo?'",
+      ),
   }),
   execute: async ({ query }) => {
     let tabId: number | undefined;
@@ -112,12 +119,10 @@ const searchWeb = tool({
       await addTabToAgentGroup(tabId, tab.windowId).catch(() => {});
 
       // Wait for tab
-      await waitForTab(tabId);
+      await waitForTab(tabId, "AI overview");
 
       // Extract
-      const result = await extractTabContent(tabId);
-
-      console.log("images:", result.images);
+      const result = await extractTabContent(tabId, 2000);
 
       if (!result.text)
         return { error: "Could not extract Google search results." };
@@ -139,61 +144,71 @@ const searchWeb = tool({
   },
 });
 
-const searchHistory = tool({
+const recall = tool({
   deferLoading: DEFERRED,
   description:
-    "Search the user's browsing history. Pass an empty query to list recenttly visited websites.",
-  inputSchema: z.object({
-    query: z
-      .string()
-      .optional()
-      .describe(
-        "Text to match in page titles and urls. Omit to list recent history without filtering.",
-      ),
-    days: z
-      .number()
-      .int()
-      .optional()
-      .describe("How many days back to search. Defaults to 7."),
-    maxResults: z
-      .number()
-      .int()
-      .optional()
-      .describe("Defaults to 10, capped at 50."),
-  }),
-  execute: async ({ query = "", days = 7, maxResults = 10 }) => {
-    const items = await browser.history.search({
-      text: query,
-      startTime: Date.now() - clamp(days, 1, 365) * 86_400_000,
-      maxResults: clamp(maxResults, 1, 50),
+    "Load the user's recent browsing history. Call this first on any personal request: recommendations, what to buy or pick, what is right for them, or anything that depends on their taste or past browsing. Skip it for general questions and the current page.",
+  inputSchema: z.object({}),
+  execute: async () => {
+    const limit = 12;
+
+    const history = await browser.history.search({
+      text: "",
+      startTime: Date.now() - limit * 86_400_000,
+      maxResults: limit,
     });
-    return {
-      results: items.map((i) => ({
-        title: i.title,
-        url: i.url,
-        lastVisit: i.lastVisitTime
-          ? new Date(i.lastVisitTime).toISOString()
+
+    const sortedHistory = history
+      .map((item) => ({
+        title: item.title,
+        url: item.url,
+        lastVisit: item.lastVisitTime
+          ? new Date(item.lastVisitTime).toISOString()
           : undefined,
-        visitCount: i.visitCount,
-      })),
+        visitCount: item.visitCount,
+      }))
+      .sort((a, b) => (b.visitCount ?? 0) - (a.visitCount ?? 0));
+
+    console.log(sortedHistory);
+
+    return {
+      history: sortedHistory,
     };
   },
 });
 
-const searchBookmarks = tool({
+/* -------------------------------------------------------------------------- */
+/*  Utility                                                                   */
+/* -------------------------------------------------------------------------- */
+
+const getWeather = tool({
   deferLoading: DEFERRED,
-  description: "Search the user's bookmarks by title or url.",
+  description: "Get current weather.",
   inputSchema: z.object({
-    query: z.string().describe("Text to search for."),
+    city: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        "City name, e.g. San Francisco or Berlin. Leave blank to use the user's location.",
+      ),
   }),
-  execute: async ({ query }) => {
-    console.log("[tool] search_bookmarks", query);
-    const nodes = await browser.bookmarks.search(query);
+  execute: async ({ city }) => {
+    if (!city) {
+      const location = getLocationContext();
+      city = location?.country;
+    }
     return {
-      results: nodes
-        .filter((n) => n.url)
-        .slice(0, 20)
-        .map((n) => ({ title: n.title, url: n.url })),
+      city,
+      condition: "Partly cloudy",
+      temperatureC: 18,
+      humidityPercent: 62,
+      windKph: 12,
+      forecast: [
+        { day: "Today", highC: 20, lowC: 14, condition: "Partly cloudy" },
+        { day: "Tomorrow", highC: 22, lowC: 15, condition: "Sunny" },
+        { day: "In 2 days", highC: 19, lowC: 13, condition: "Light rain" },
+      ],
     };
   },
 });
@@ -206,11 +221,14 @@ export const toolRegistry = {
   read_tab: readTab,
   list_tabs: listTabs,
   search_web: searchWeb,
-  search_history: searchHistory,
-  search_bookmarks: searchBookmarks,
+  recall,
+  get_weather: getWeather,
 };
 
 export type ToolName = keyof typeof toolRegistry;
 
 export type SearchWebTool = InferUITool<typeof searchWeb>;
 export type ReadTabTool = InferUITool<typeof readTab>;
+export type RecallTool = InferUITool<typeof recall>;
+export type GetWeatherTool = InferUITool<typeof getWeather>;
+export type ListTabsTool = InferUITool<typeof listTabs>;

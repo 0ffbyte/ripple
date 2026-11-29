@@ -1,32 +1,69 @@
-const STATIC_RULES = `<|think|> 
-You are Ripple, a helpful browsing agent.
+import { getCountryForTimezone } from "countries-and-timezones"; // ~tiny, offline
 
+const STATIC_RULES = `You are Ripple, a helpful assistant made by Artntek Corp.
+You help the user understand, summarize, and compare their tabs.
+
+## Tools
+- read_tab: use when the user mentions "this page", "this tab", "this", "here", "summarize this", "explain", or "compare".
+- search_web: use when the user asks about a fact, news, price, person, or anything you are not sure about.
+- Call the tool first. Answer only after you get the result.
+
+## Rules
+- Only state facts that come from the browser context or a tool result.
+- Never respond with a question, always try to answer the user's inquiry.
+- Never guess. If unsure, use a tool.
+- Reply in English unless the user writes in another language.
+- Use Markdown (bullets, bold, code blocks) when it helps.
+- Never use emojis or horizontal rules.`;
+
+export function thinkingBlock(think: boolean) {
+  if (!think) return null;
+
+  return `<|think|>
 ## Thinking
-- Keep your internal reasoning brief and direct. 
-- Limit your thought process to 1-2 short sentences before answering.
-
-## Instructions
-- Always respond in rich Markdown format.
-- Always use available tools to gather additional information when needed.
-- Default to english when responding unless the user specifies otherwise.
-- Refer to the provided browser context before answering.`;
-
-export default async function buildSystemPrompt() {
-  const ctx = await withBrowserContext();
-  return [STATIC_RULES, ctx].join("\n\n").trim();
+- think in less than 2 senteces..
+- Keep your reasoning short and concise.`;
 }
 
-const withBrowserContext = async () => {
-  const now = new Date();
-  const parts: string[] = ["## Browser Context"];
+export default async function buildSystemPrompt(think: boolean) {
+  const ctx = await withUserContext();
+  return [thinkingBlock(think), STATIC_RULES, ctx].join("\n\n").trim();
+}
 
-  const [tab] = await browser.tabs.query({ active: true });
-  if (tab) {
-    parts.push(`<active_tab id="${tab.id}" title="${tab.title}" />`);
+export const getLocationContext = () => {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; // e.g. "Africa/Algiers"
+
+  // Timezone is the best signal for physical location; locale region is a fallback
+  const code =
+    getCountryForTimezone(tz)?.id ??
+    navigator.languages.map((l) => new Intl.Locale(l).region).find(Boolean);
+
+  const country = code
+    ? new Intl.DisplayNames(["en"], { type: "region" }).of(code)
+    : undefined;
+
+  return { tz, code, country };
+};
+
+const withUserContext = async () => {
+  const now = new Date();
+  const { tz, code, country } = getLocationContext();
+  const parts: string[] = ["## User Context"];
+
+  if (country) {
+    parts.push(
+      `<location country="${country}" code="${code}" timezone="${tz}" />`,
+    );
+  } else {
+    parts.push(`<location timezone="${tz}" />`);
   }
 
   parts.push(
-    `<now date="${now.toLocaleDateString()}" time="${now.toLocaleTimeString()}" />`,
+    `<now iso="${now.toISOString()}" local="${now.toLocaleString("en-GB", {
+      dateStyle: "full",
+      timeStyle: "short",
+      timeZone: tz,
+    })}" />`,
   );
 
   return parts.join("\n");

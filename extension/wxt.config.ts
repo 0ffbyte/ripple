@@ -14,8 +14,8 @@ export default defineConfig({
       "bookmarks",
       "history",
       "activeTab",
-      "scripting",
       "tabs",
+      "scripting",
     ],
     commands: {
       "toggle-chat": {

@@ -1,12 +1,15 @@
 import { memo, useEffect, useMemo, useRef } from "react";
-import { motion } from "motion/react";
+import { motion, useSpring } from "motion/react";
 import { cn } from "cn";
 import Markdown from "./markdown";
 import { groupByTurn } from "@/lib/ui";
-import { isFileUIPart, isTextUIPart, isToolUIPart, type ChatStatus } from "ai";
+import { isTextUIPart, isToolUIPart, type ChatStatus } from "ai";
 import Trace from "./trace";
 import ToolWidget from "./tool-widget";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
+import { TextCursorInputIcon } from "lucide-react";
+import { animate } from "motion";
+import { playTraceCue } from "@/lib/audio";
 
 function Messages({
   messages,
@@ -29,7 +32,10 @@ function Messages({
   return (
     <motion.div
       layout="position"
-      className="h-full overflow-y-auto overflow-x-hidden flex flex-col gap-3"
+      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-3"
+      style={{
+        borderRadius: "36px",
+      }}
     >
       {turns.map((turn, idx) => {
         const isLastTurn = idx === turns.length - 1;
@@ -39,7 +45,7 @@ function Messages({
             key={idx}
             ref={isLastTurn ? lastTurnRef : undefined}
             className={cn(
-              "flex flex-col gap-3 p-4 shrink-0 border-0 border-red-500",
+              "flex flex-col gap-3 p-4 shrink-0",
               isLastTurn && "min-h-full",
             )}
           >
@@ -67,39 +73,78 @@ function AssistantMessage({
   status: ChatStatus;
 }) {
   const hasResponse = message.parts.some(
-    (part) =>
-      (isTextUIPart(part) && part.text.length > 0) || status !== "streaming",
+    (part) => isTextUIPart(part) && part.text.length > 0,
   );
+  const intent = message.metadata?.intent ?? "chat";
+  const complexity = message.metadata?.complexity ?? "low";
+
+  const scale = useSpring(1, {
+    stiffness: 240,
+    damping: 24,
+  });
+
+  const handleClick = () => {
+    if (status !== "ready") return;
+    navigator.clipboard.writeText(
+      message.parts
+        .map((part) => {
+          if (isTextUIPart(part)) {
+            return part.text;
+          }
+          return "";
+        })
+        .join("\n"),
+    );
+    playTraceCue("start");
+  };
 
   return (
-    <article key={message.id} className="w-full p-3 flex flex-col gap-2">
-      <Trace
-        parts={message.parts}
-        hasResponse={hasResponse}
-        intent={message.metadata?.intent}
-        status={status}
-      />
-      {message.parts.map((part, idx) => {
-        if (isTextUIPart(part)) {
-          return (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
-              animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-            >
-              <Markdown
-                id={message.id}
-                value={part.text}
-                streaming={part.state === "streaming"}
-              />
-            </motion.div>
-          );
-        }
+    <article key={message.id} className="w-full flex flex-col gap-0">
+      <div className="px-3">
+        <Trace
+          parts={message.parts}
+          hasResponse={hasResponse}
+          intent={intent}
+          complexity={complexity}
+          status={status}
+        />
+      </div>
+      <motion.div
+        onClick={handleClick}
+        onMouseDown={() => {
+          animate(scale, [1, 0.92, 1], { duration: 0.2, ease: "easeInOut" });
+        }}
+        style={{
+          scale,
+        }}
+        className={cn(
+          "p-3 py-2 rounded-3xl border border-dashed border-transparent",
+          status === "ready" &&
+            "active:bg-zinc-50/12 active:cursor-copy hover:border-zinc-50/0 transition-colors delay-100 duration-200",
+        )}
+      >
+        {message.parts.map((part, idx) => {
+          if (isTextUIPart(part)) {
+            return (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
+                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+              >
+                <Markdown
+                  id={message.id}
+                  value={part.text}
+                  streaming={part.state === "streaming"}
+                />
+              </motion.div>
+            );
+          }
 
-        if (isToolUIPart(part)) {
-          return <ToolWidget key={part.toolCallId} part={part} />;
-        }
-      })}
+          if (isToolUIPart(part) && hasResponse) {
+            return <ToolWidget key={part.toolCallId} part={part} />;
+          }
+        })}
+      </motion.div>
     </article>
   );
 }
@@ -120,16 +165,15 @@ function UserMessage({ message }: { message: RippleUIMessage }) {
               <p>{part.text}</p>
             </div>
           );
-        if (isFileUIPart(part) && part.mediaType.startsWith("image/")) {
+        if (part.type === "data-selection")
           return (
-            <img
+            <div
               key={idx}
-              src={part.url}
-              alt={part.filename ?? "Screenshot"}
-              className="w-44 h-28 rounded-3xl bg-zinc-50/12 object-cover"
-            />
+              className="w-fit p-3 py-2 gap-2 flex text-zinc-50/60"
+            >
+              <span>With Selection </span> <TextCursorInputIcon size={20} />
+            </div>
           );
-        }
       })}
     </motion.article>
   );

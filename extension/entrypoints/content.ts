@@ -1,5 +1,5 @@
 import "../assets/tailwind.css";
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 import ChatOverlay from "./chat-overlay/App";
 import { toImageBitmap } from "@/lib/browser";
@@ -11,6 +11,8 @@ export default defineContentScript({
   cssInjectionMode: "ui",
   async main(ctx) {
     let screenshot: any;
+    let selection: string;
+    let root: Root | undefined;
 
     const UI = await createShadowRootUi(ctx, {
       name: "chat-overlay",
@@ -25,11 +27,13 @@ export default defineContentScript({
         const app = document.createElement("div");
         container.append(app);
 
-        const root = createRoot(app);
+        root = createRoot(app);
 
         root.render(
           createElement(ChatOverlay, {
             screenshot,
+            selection,
+            closing: false,
           }),
         );
         return root;
@@ -44,7 +48,16 @@ export default defineContentScript({
     browser.runtime.onMessage.addListener(async (message) => {
       if (message?.type === "toggle-chat") {
         if (UI.mounted) {
-          toggleChatUI();
+          root?.render(
+            createElement(ChatOverlay, {
+              screenshot,
+              selection,
+              closing: true,
+              onClosed: () => {
+                if (UI.mounted) UI.remove();
+              },
+            }),
+          );
           return;
         }
         try {
@@ -53,9 +66,11 @@ export default defineContentScript({
           });
 
           screenshot = { dataUrl, bitmap: await toImageBitmap(dataUrl) };
+          selection = window.getSelection()?.toString() ?? "";
         } catch (error) {
           console.warn("Could not capture tab for chat overlay:", error);
           screenshot = null;
+          selection = "";
         }
         toggleChatUI();
       }

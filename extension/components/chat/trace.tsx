@@ -10,19 +10,26 @@ import {
   type UIMessage,
 } from "ai";
 import { cn } from "cn";
-import type { ReadTabTool, SearchWebTool } from "@/lib/ai/agent/tools";
+import type {
+  ListTabsTool,
+  ReadTabTool,
+  RecallTool,
+  SearchWebTool,
+} from "@/lib/ai/agent/tools";
 import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
-import type { Intent } from "@/lib/ai/agent/classifier";
+import type { Complexity, Intent } from "@/lib/ai/agent/router";
 import getRippleVerb from "@/lib/verbs";
+import RipplingText from "../rippling-text";
 
 const getTraceLabel = (isActive: boolean, seconds: number) => {
-  if (isActive) return "Rippling";
-  if (seconds > 1) return `Worked for ${seconds}s`;
-  return `Done`;
+  if (isActive) return <RipplingText text="Rippling" />;
+  if (seconds > 1)
+    return <span className="text-zinc-50/60">Worked for {seconds}s</span>;
+  return <span className="text-zinc-50/60">Done</span>;
 };
 
-function TraceLoader() {
+function TraceLoader({ complexity }: { complexity?: Complexity | null }) {
   const rippleVerb = useMemo(() => getRippleVerb(), []);
   return (
     <motion.p
@@ -30,9 +37,14 @@ function TraceLoader() {
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2 }}
-      className=" text-zinc-50/90 animate-pulse"
+      className="flex items-center gap-2"
     >
-      {rippleVerb}
+      <RipplingText text={rippleVerb ?? ""} />
+      <span>
+        {complexity === "high" && "🌶️🌶️🌶️"}
+        {complexity === "medium" && "🌶️🌶️"}
+        {complexity === "low" && "🌶️"}
+      </span>
     </motion.p>
   );
 }
@@ -41,18 +53,20 @@ export default function Trace({
   hasResponse,
   status,
   intent,
+  complexity,
 }: {
   parts: UIMessage["parts"];
   hasResponse: boolean;
   status: ChatStatus;
   intent?: Intent | null;
+  complexity?: Complexity | null;
 }) {
   const traceParts = parts.filter(
     (p) => isReasoningUIPart(p) || isToolUIPart(p),
   );
   const isActive =
     traceParts.some((part) => "state" in part && part.state === "streaming") ||
-    !hasResponse;
+    (!hasResponse && status !== "ready");
 
   const [open, setOpen] = useState(isActive);
 
@@ -96,7 +110,7 @@ export default function Trace({
     };
   }, [isActive]);
 
-  if (status === "submitted") return <TraceLoader />;
+  if (status === "submitted") return <TraceLoader complexity={complexity} />;
 
   return (
     <motion.div
@@ -108,12 +122,9 @@ export default function Trace({
       <motion.button
         name="trace-label"
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => traceParts.length > 0 && setOpen((o) => !o)}
+        disabled={traceParts.length === 0}
         aria-expanded={open}
-        className={cn(
-          "text-zinc-50/60",
-          isActive ? "animate-pulse text-zinc-50/90" : "",
-        )}
       >
         {getTraceLabel(isActive, seconds)}
       </motion.button>
@@ -122,9 +133,20 @@ export default function Trace({
       {open && (
         <motion.ol className="flex flex-col gap-2">
           {traceParts.map((part, idx) => {
-            if (part.type === "reasoning")
-              return <ReasoningStep key={idx} part={part} intent={intent} />;
-            else return <ToolStep key={idx} part={part as ToolUIPart} />;
+            return (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
+                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+                transition={{ duration: 0.2, delay: idx * 0.04 }}
+              >
+                {part.type === "reasoning" ? (
+                  <ReasoningStep part={part} intent={intent} />
+                ) : (
+                  <ToolStep part={part as ToolUIPart} />
+                )}
+              </motion.div>
+            );
           })}
         </motion.ol>
       )}
@@ -159,7 +181,7 @@ const ReasoningStep = ({
       {isActive ? (
         <div
           ref={ref}
-          className="max-h-32 overflow-hidden mask-[linear-gradient(to_bottom,transparent,black_10%)]"
+          className="max-h-60 overflow-hidden mask-[linear-gradient(to_bottom,transparent,black_10%)]"
         >
           <Markdown value={part.text} streaming={isActive} />
         </div>
@@ -229,8 +251,13 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
     }
 
     case "list_tabs": {
-      const count = (part.output as { tabs?: unknown[] } | undefined)?.tabs
+      const count = (part.output as ListTabsTool["output"] | undefined)?.tabs
         ?.length;
+
+      const icons = (
+        part.output as ListTabsTool["output"] | undefined
+      )?.tabs.map((t) => (t as { icon?: string }).icon);
+
       const verb =
         status === "done"
           ? "Listed"
@@ -239,12 +266,59 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
             : "Listing";
 
       return (
+        <p
+          className={cn(
+            "text-zinc-50/60 flex gap-2",
+            isLive && "animate-pulse",
+          )}
+        >
+          {verb}{" "}
+          {count != null ? (
+            <span className="text-zinc-50/90 flex">
+              {count} tabs{" "}
+              <div className="flex items-center pl-3">
+                {icons?.map((icon) => (
+                  <img
+                    src={icon}
+                    alt="Tab icon"
+                    className="w-5 h-5 rounded-full -ml-1 object-contain bg-zinc-50/10 border border-zinc-50/10"
+                  />
+                ))}
+              </div>
+            </span>
+          ) : (
+            "open tabs"
+          )}
+        </p>
+      );
+    }
+
+    case "recall": {
+      const query = (part.input as Partial<RecallTool["input"]> | undefined)
+        ?.query;
+      const output = part.output as Partial<RecallTool["output"]> | undefined;
+      const count = output?.history ? output.history.length : undefined;
+
+      const verb =
+        status === "done"
+          ? "Recalled"
+          : status === "error"
+            ? "Failed recalling"
+            : "Recalling";
+
+      return (
         <p className={cn("text-zinc-50/60", isLive && "animate-pulse")}>
           {verb}{" "}
           {count != null ? (
-            <span className="text-zinc-50/90">{count} tabs</span>
+            <span className="text-zinc-50/90">{count} memories</span>
           ) : (
-            "open tabs"
+            "history and bookmarks"
+          )}
+          {query && (
+            <>
+              {" "}
+              for <span className="text-zinc-50/90">{query}</span>
+            </>
           )}
         </p>
       );

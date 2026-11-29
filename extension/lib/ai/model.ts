@@ -9,23 +9,23 @@ export type State = {
   error?: string;
 };
 
-export const classifierModel = transformersJS(MODEL_ID, {
+export const baseModel = transformersJS(MODEL_ID, {
   device: "webgpu",
   dtype: "q4f16",
   isVisionModel: true,
 });
 
-export const model = wrapLanguageModel({
-  model: classifierModel,
+export const agentModel = wrapLanguageModel({
+  model: baseModel,
   middleware: extractReasoningMiddleware({
     tagName: { opening: "<think>thought\n", closing: "</think>" },
   }),
 });
 
 let state: State = { phase: "idle", progress: 0 };
-const listeners = new Set<(s: State) => void>();
-
 export const getState = () => state;
+
+const listeners = new Set<(s: State) => void>();
 
 export function subscribe(fn: (s: State) => void) {
   listeners.add(fn);
@@ -42,11 +42,11 @@ let lastPct = -1;
 
 export function load() {
   loading ??= (async () => {
-    if ((await classifierModel.availability()) === "unavailable") {
+    if ((await baseModel.availability()) === "unavailable") {
       throw new Error("This browser does not support WebGPU inference.");
     }
     setState({ phase: "loading", progress: 0 });
-    await classifierModel.createSessionWithProgress((p: any) => {
+    await baseModel.createSessionWithProgress((p: any) => {
       const pct = Math.round(
         (typeof p === "number" ? p : (p?.progress ?? 0)) * 100,
       );

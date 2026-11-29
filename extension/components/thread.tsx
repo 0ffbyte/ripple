@@ -29,8 +29,9 @@ export default function Thread({
 
   return (
     <Surface
+      isStatic={false}
       className={cn(
-        "overflow-hidden select-none",
+        "select-none",
         collapsed ? "self-end" : "h-full min-h-0 w-135",
       )}
       initial={{ opacity: 0, y: -128, scaleY: 0.2, filter: "blur(12px)" }}

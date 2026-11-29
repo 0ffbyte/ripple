@@ -1,19 +1,21 @@
-import type { Intent } from "@/lib/ai/agent/classifier";
+import type { Intent } from "@/lib/ai/agent/router";
 
 const RIPPLE_VERBS = [
-  // Original
-  "Rippling",
-  "Skimming",
-  "Fathoming",
-  "Eddying",
-  "Surfacing",
-  "Plumbing",
-  "Dowsing",
-  "Drifting",
-  "Settling",
-  "Wading",
-  "Welling",
-  "Sounding",
+  "Pondering",
+  "Reflecting",
+  "Contemplating",
+  "Skipping stones",
+  "Making waves",
+  "Treading water",
+  "Dipping a toe",
+  "Fishing for answers",
+  "Splashing around",
+  "Bobbing along",
+  "Catching a wave",
+  "Diving in headfirst",
+  "Sloshing through",
+  "Paddling upstream",
+  "Chasing currents",
 ];
 
 const THOUGHT_LABELS: Record<Intent, readonly string[]> = {
@@ -35,11 +37,17 @@ const THOUGHT_LABELS: Record<Intent, readonly string[]> = {
     "Held them up against each other",
     "Looked at the tradeoffs",
   ],
-  greet: [
+  chat: [
     "Thought briefly",
     "Took a moment",
     "Paused for a beat",
     "Gave it a quick think",
+  ],
+  rewrite: [
+    "Drafted this",
+    "Found the right words",
+    "Shaped the wording",
+    "Worked out how to say it",
   ],
 };
 
@@ -50,5 +58,6 @@ export default function getRippleVerb() {
 export function getThoughtLabel(intent: Intent | null | undefined): string {
   if (!intent) return "Thought briefly";
   const labels = THOUGHT_LABELS[intent];
+  if (!labels) return "Dove through it";
   return labels[Math.floor(Math.random() * labels.length)]!;
 }

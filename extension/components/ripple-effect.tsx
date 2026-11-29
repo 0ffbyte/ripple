@@ -14,6 +14,7 @@ type Props = {
   duration?: number;
   autoplay?: boolean;
   fadeOut?: boolean;
+  closing?: boolean;
   onDone?: () => void;
 };
 
@@ -21,7 +22,7 @@ const DEFAULT_IMG = "https://picsum.photos/seed/5100/1920/1080";
 
 // Tuning knobs
 const THICKNESS = 0.08;
-const STRENGTH = 0.44;
+const STRENGTH = 0.28;
 const ABERRATION = 0.04;
 const GLOW = 0.12;
 const BLUR = 0.01;
@@ -150,9 +151,10 @@ const shockwave = wgslFn(/* wgsl */ `
 
 export default function RippleEffect({
   image = DEFAULT_IMG,
-  duration = 1400,
+  duration = 1600,
   autoplay = true,
   fadeOut = true,
+  closing = false,
   onDone,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -161,6 +163,13 @@ export default function RippleEffect({
   // Latest props without re-running the GPU setup effect
   const opts = useRef({ duration, autoplay, fadeOut, onDone });
   opts.current = { duration, autoplay, fadeOut, onDone };
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    host.style.transition = closing ? "opacity 200ms ease-in" : "none";
+    host.style.opacity = closing ? "0" : "1";
+  }, [closing]);
 
   useEffect(() => {
     const host = hostRef.current;
