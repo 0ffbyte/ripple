@@ -10,7 +10,7 @@ import { getActiveTab } from "@/lib/browser";
 import { agentModel } from "../model";
 import { toolRegistry } from "./tools";
 import { loadSkills } from "../skills/registry";
-import buildSystemPrompt, { thinkingBlock } from "./system";
+import buildSystemPrompt from "./system";
 import { COMPLEXITY, INTENTS } from "./router";
 
 function tabShotMessage(dataUrl: string): ModelMessage | undefined {
@@ -50,6 +50,7 @@ const Agent = new ToolLoopAgent({
       "skills:",
       skills.map((s) => s.skillName),
     );
+    console.log("complexity:", complexity);
     const activeTab = await getActiveTab();
     const activeTabMessage: ModelMessage[] = activeTab
       ? [

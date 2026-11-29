@@ -19,8 +19,8 @@ export type Complexity = (typeof COMPLEXITY)[number];
 const SYSTEM = `
 Classify user intent and return one of the following: ${INTENTS.join(", ")}. 
 Classify the complexity of the request based on the following:
-- low: simple requests like "what is the weather?" or "how do I reset my password?"
-- medium: requests that require some thinking like "what is the best way to learn a new language?" or "how do I improve my sleep?"
+- low: simple requests like "what is the weather?" or a greeting like "hello" or "sup?"
+- medium: requests that require some thinking like "what is the best way to learn a new language?" or "summarise this article for me"
 - high: requests that require a lot of thinking like "how do I build a startup?" or "how do I invest in the stock market?"
 Respond in this manner:
 intent: <intent>, complexity: <low|medium|high>`;
