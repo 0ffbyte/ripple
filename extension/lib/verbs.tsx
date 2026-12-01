@@ -1,22 +1,43 @@
-import type { Intent } from "@/lib/ai/agent/router";
+import type { Complexity, Intent } from "@/lib/ai/agent/router";
 
-const RIPPLE_VERBS = [
-  "Pondering",
-  "Reflecting",
-  "Contemplating",
-  "Skipping stones",
-  "Making waves",
-  "Treading water",
-  "Dipping a toe",
-  "Fishing for answers",
-  "Splashing around",
-  "Bobbing along",
-  "Catching a wave",
-  "Diving in headfirst",
-  "Sloshing through",
-  "Paddling upstream",
-  "Chasing currents",
-];
+const RIPPLE_VERBS = {
+  low: [
+    "Dipping a toe",
+    "Skimming the surface",
+    "Skipping stones",
+    "Making a splash",
+    "Catching a drip",
+    "Rippling along",
+    "Bobbing along",
+    "Floating by",
+    "Dabbling",
+    "Sipping",
+  ],
+  medium: [
+    "Paddling upstream",
+    "Treading water",
+    "Chasing currents",
+    "Fishing for answers",
+    "Sloshing through",
+    "Riding the current",
+    "Casting a line",
+    "Wading in",
+    "Rowing ahead",
+    "Following the stream",
+  ],
+  high: [
+    "Diving in headfirst",
+    "Plumbing the depths",
+    "Charting the deep",
+    "Braving the rapids",
+    "Weathering the swell",
+    "Trawling the depths",
+    "Navigating the undertow",
+    "Sounding the abyss",
+    "Draining the lake",
+    "Surfacing with pearls",
+  ],
+} as const;
 
 const THOUGHT_LABELS: Record<Intent, readonly string[]> = {
   summarise: [
@@ -51,8 +72,9 @@ const THOUGHT_LABELS: Record<Intent, readonly string[]> = {
   ],
 };
 
-export default function getRippleVerb() {
-  return RIPPLE_VERBS[Math.floor(Math.random() * RIPPLE_VERBS.length)];
+export function pickVerb(complexity: Complexity) {
+  const verbs = RIPPLE_VERBS[complexity];
+  return verbs[Math.floor(Math.random() * verbs.length)];
 }
 
 export function getThoughtLabel(intent: Intent | null | undefined): string {

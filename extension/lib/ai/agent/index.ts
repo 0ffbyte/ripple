@@ -1,7 +1,6 @@
 import {
   isStepCount,
   pruneMessages,
-  stepCountIs,
   ToolLoopAgent,
   type ModelMessage,
 } from "ai";
@@ -33,7 +32,7 @@ const Agent = new ToolLoopAgent({
   model: agentModel,
   tools: toolRegistry,
   stopWhen: [isStepCount(6)],
-  temperature: 0.7,
+  temperature: 0.85,
   topP: 0.9,
   topK: 64,
   maxRetries: 3,
@@ -42,10 +41,11 @@ const Agent = new ToolLoopAgent({
     complexity: z.enum(COMPLEXITY).nullable(),
   }),
   prepareCall: async ({ options, ...settings }) => {
-    const complexity = options.complexity ?? "low";
+    const intent = options.intent;
+    const complexity = options.complexity;
     const think = complexity !== "low";
     const instructions = await buildSystemPrompt(think);
-    const skills = options.intent ? await loadSkills([options.intent]) : [];
+    const skills = intent ? await loadSkills([intent]) : [];
     console.log(
       "skills:",
       skills.map((s) => s.skillName),

@@ -1,5 +1,9 @@
-import { useState } from "react";
-import { motion, type HTMLMotionProps } from "motion/react";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  type HTMLMotionProps,
+} from "motion/react";
 import { cn } from "cn";
 
 interface SurfaceProps extends HTMLMotionProps<"div"> {
@@ -19,23 +23,35 @@ export default function Surface({
   isStatic = true,
   ...props
 }: SurfaceProps) {
-  const [isLayoutAnimating, setIsLayoutAnimating] = useState(false);
+  const highlight = useMotionValue(1);
+  const fade = useRef<ReturnType<typeof animate> | null>(null);
+
+  const fadeIn = (delay: number) => {
+    fade.current?.stop();
+    fade.current = animate(highlight, 1, {
+      duration: 0.4,
+      ease: "easeInOut",
+      delay,
+    });
+  };
 
   return (
     <motion.div
       layout
       whileTap={{ scale: 0.99 }}
       onLayoutAnimationStart={() => {
-        if (!isStatic) setIsLayoutAnimating(true);
+        if (isStatic) return;
+        highlight.jump(0);
+        fadeIn(1); // fallback, replaced by the complete handler if it fires
       }}
       onLayoutAnimationComplete={() => {
-        if (!isStatic) setIsLayoutAnimating(false);
+        if (!isStatic) fadeIn(0.1);
       }}
       initial={{
         opacity: 0,
         filter: "blur(24px)",
         y: 256,
-        width: width ? 0 : undefined,
+        width: width ? 128 : undefined,
         scale: 0.4,
       }}
       animate={{
@@ -47,7 +63,7 @@ export default function Surface({
       }}
       transition={{
         type: "spring",
-        stiffness: 240,
+        stiffness: 300,
         damping: 16,
         filter: {
           duration: 0.6,
@@ -56,6 +72,7 @@ export default function Surface({
           type: "spring",
           stiffness: 300,
           damping: 16,
+          delay: 0.28,
         },
       }}
       style={{
@@ -66,17 +83,15 @@ export default function Surface({
       className={cn("bg-zinc-800/55 relative", className)}
       {...props}
     >
+      {/* highlight */}
       <motion.div
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{ borderRadius: "36px", boxShadow: HIGHLIGHT }}
-        initial={false}
-        animate={{ opacity: isLayoutAnimating ? 0 : 1 }}
-        transition={
-          isLayoutAnimating
-            ? { duration: 0.01, ease: "easeOut" }
-            : { duration: 0.4, ease: "easeInOut", delay: 0.1 }
-        }
+        style={{
+          borderRadius: "36px",
+          boxShadow: HIGHLIGHT,
+          opacity: highlight,
+        }}
       />
       {children}
     </motion.div>

@@ -82,8 +82,8 @@ export default function ChatOverlayShell({
       initial={false}
       animate={
         closing
-          ? { opacity: 0, y: 0, filter: "blur(8px)" }
-          : { opacity: 1, y: 0 }
+          ? { opacity: 0, y: 0, scale: 0.9, filter: "blur(8px)" }
+          : { opacity: 1, y: 0, scale: 1 }
       }
       transition={{ duration: 0.2, ease: "easeIn" }}
       onPointerDownCapture={unlockAudio}

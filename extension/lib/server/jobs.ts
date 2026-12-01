@@ -20,9 +20,7 @@ async function captureImage({ sender, sendResponse }: JobContext) {
 
 export default function registerJobs() {
   browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (msg.type !== "CAPTURE") return;
-
-    captureImage({ msg, sender, sendResponse });
+    if (msg.type === "CAPTURE") captureImage({ msg, sender, sendResponse });
     return true;
   });
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "motion/react";
 import Markdown from "./markdown";
 import {
@@ -12,14 +12,14 @@ import {
 import { cn } from "cn";
 import type {
   ListTabsTool,
+  ReadHistoryTool,
   ReadTabTool,
-  RecallTool,
   SearchWebTool,
 } from "@/lib/ai/agent/tools";
 import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
 import type { Complexity, Intent } from "@/lib/ai/agent/router";
-import getRippleVerb from "@/lib/verbs";
+import { pickVerb } from "@/lib/verbs";
 import RipplingText from "../rippling-text";
 
 const getTraceLabel = (isActive: boolean, seconds: number) => {
@@ -29,22 +29,22 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
   return <span className="text-zinc-50/60">Done</span>;
 };
 
-function TraceLoader({ complexity }: { complexity?: Complexity | null }) {
-  const rippleVerb = useMemo(() => getRippleVerb(), []);
+function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
+  const rippleVerb = useMemo(() => pickVerb(complexity), [complexity]);
   return (
     <motion.p
       key="trace-loader"
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2 }}
-      className="flex items-center gap-2"
+      className="flex items-center gap-2 p-3 pb-0"
     >
       <RipplingText text={rippleVerb ?? ""} />
-      <span>
+      {/* <span>
         {complexity === "high" && "🌶️🌶️🌶️"}
         {complexity === "medium" && "🌶️🌶️"}
         {complexity === "low" && "🌶️"}
-      </span>
+      </span> */}
     </motion.p>
   );
 }
@@ -58,8 +58,8 @@ export default function Trace({
   parts: UIMessage["parts"];
   hasResponse: boolean;
   status: ChatStatus;
-  intent?: Intent | null;
-  complexity?: Complexity | null;
+  intent?: Intent;
+  complexity?: Complexity;
 }) {
   const traceParts = parts.filter(
     (p) => isReasoningUIPart(p) || isToolUIPart(p),
@@ -111,13 +111,14 @@ export default function Trace({
   }, [isActive]);
 
   if (status === "submitted") return <TraceLoader complexity={complexity} />;
+  if (!isActive && traceParts.length === 0) return null;
 
   return (
     <motion.div
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2 }}
-      className="w-full items-start flex flex-col gap-2 max-w-xl"
+      className="w-full items-start flex flex-col gap-2 max-w-xl p-3 pb-0"
     >
       <motion.button
         name="trace-label"
@@ -293,10 +294,13 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
       );
     }
 
-    case "recall": {
-      const query = (part.input as Partial<RecallTool["input"]> | undefined)
-        ?.query;
-      const output = part.output as Partial<RecallTool["output"]> | undefined;
+    case "read_history": {
+      const query = (
+        part.input as Partial<ReadHistoryTool["input"]> | undefined
+      )?.query;
+      const output = part.output as
+        | Partial<ReadHistoryTool["output"]>
+        | undefined;
       const count = output?.history ? output.history.length : undefined;
 
       const verb =

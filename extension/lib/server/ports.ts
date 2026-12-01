@@ -1,8 +1,4 @@
-import {
-  convertToModelMessages,
-  toUIMessageStream,
-  type ModelMessage,
-} from "ai";
+import { convertToModelMessages, toUIMessageStream } from "ai";
 import { getState, subscribe } from "../ai/model";
 import Agent from "../ai/agent";
 import router from "../ai/agent/router";

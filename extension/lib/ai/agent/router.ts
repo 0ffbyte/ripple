@@ -20,8 +20,8 @@ const SYSTEM = `
 Classify user intent and return one of the following: ${INTENTS.join(", ")}. 
 Classify the complexity of the request based on the following:
 - low: simple requests like "what is the weather?" or a greeting like "hello" or "sup?"
-- medium: requests that require some thinking like "what is the best way to learn a new language?" or "summarise this article for me"
-- high: requests that require a lot of thinking like "how do I build a startup?" or "how do I invest in the stock market?"
+- medium: requests that require some thinking like "what is the best way to learn a new language?" or "summarise this article"
+- high: requests that require a lot of thinking like philosophical questions or "whats the meaning of life?" or for financial or medical advice like "how do I invest in the stock market?"
 Respond in this manner:
 intent: <intent>, complexity: <low|medium|high>`;
 
@@ -31,22 +31,22 @@ const COMPLEXITY_PATTERN = new RegExp(
 );
 
 function parseLabels(raw: string): {
-  intent: Intent | null;
-  complexity: Complexity | null;
+  intent: Intent;
+  complexity: Complexity;
 } {
   const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, " ").toLowerCase();
   const intent = cleaned.match(INTENT_PATTERN)?.[1] as Intent | undefined;
   const complexity = cleaned.match(COMPLEXITY_PATTERN)?.[1] as
     | Complexity
     | undefined;
-  return { intent: intent ?? null, complexity: complexity ?? null };
+  return { intent: intent ?? "chat", complexity: complexity ?? "medium" };
 }
 
 export default async function router(
   messages: RippleUIMessage[],
-): Promise<{ intent: Intent | null; complexity: Complexity | null }> {
+): Promise<{ intent: Intent; complexity: Complexity }> {
   const trimmed = getTurn(messages, 2);
-  if (!trimmed) return { intent: null, complexity: null };
+  if (!trimmed) return { intent: "chat", complexity: "low" };
 
   try {
     const { text: raw } = await generateText({
@@ -60,6 +60,6 @@ export default async function router(
     return { intent, complexity };
   } catch (error) {
     console.warn("agent router failed", error);
-    return { intent: null, complexity: null };
+    return { intent: "chat", complexity: "low" };
   }
 }

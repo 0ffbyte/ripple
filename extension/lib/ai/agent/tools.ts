@@ -105,8 +105,9 @@ const searchWeb = tool({
 
     try {
       // open a new search tab
+      const targetUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
       const tab = await browser.tabs.create({
-        url: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+        url: targetUrl,
         active: false,
         pinned: true,
       });
@@ -144,10 +145,10 @@ const searchWeb = tool({
   },
 });
 
-const recall = tool({
+const readHistory = tool({
   deferLoading: DEFERRED,
   description:
-    "Load the user's recent browsing history. Call this first on any personal request: recommendations, what to buy or pick, what is right for them, or anything that depends on their taste or past browsing. Skip it for general questions and the current page.",
+    "Call this first on any personal request: recommendations, what to buy or pick, what is right for them, or anything that depends on their taste or past browsing.",
   inputSchema: z.object({}),
   execute: async () => {
     const limit = 12;
@@ -221,7 +222,7 @@ export const toolRegistry = {
   read_tab: readTab,
   list_tabs: listTabs,
   search_web: searchWeb,
-  recall,
+  read_history: readHistory,
   get_weather: getWeather,
 };
 
@@ -229,6 +230,6 @@ export type ToolName = keyof typeof toolRegistry;
 
 export type SearchWebTool = InferUITool<typeof searchWeb>;
 export type ReadTabTool = InferUITool<typeof readTab>;
-export type RecallTool = InferUITool<typeof recall>;
+export type ReadHistoryTool = InferUITool<typeof readHistory>;
 export type GetWeatherTool = InferUITool<typeof getWeather>;
 export type ListTabsTool = InferUITool<typeof listTabs>;

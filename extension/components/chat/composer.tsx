@@ -29,7 +29,13 @@ export default function Composer({
   const busy = status === "streaming" || status === "submitted";
 
   return (
-    <div className="flex items-center justify-between">
+    <motion.div
+      layout="position"
+      initial={{ opacity: 0, filter: "blur(4px)" }}
+      animate={{ opacity: 1, filter: "blur(0px)" }}
+      transition={{ duration: 0.4, delay: 0.28, ease: "easeInOut" }}
+      className="flex items-center justify-between"
+    >
       <Button>
         <PlusIcon
           size={20}
@@ -38,7 +44,7 @@ export default function Composer({
         />
       </Button>
 
-      <Prompt
+      <PromptInput
         input={input}
         setInput={setInput}
         handleSend={handleSend}
@@ -83,11 +89,11 @@ export default function Composer({
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-const Prompt = ({
+const PromptInput = ({
   input,
   setInput,
   handleSend,

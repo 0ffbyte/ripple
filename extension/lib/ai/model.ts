@@ -3,7 +3,7 @@ import { extractReasoningMiddleware, wrapLanguageModel } from "ai";
 
 const MODEL_ID = "onnx-community/gemma-4-E2B-it-ONNX";
 
-export type State = {
+export type ModelState = {
   phase: "idle" | "loading" | "ready" | "error";
   progress: number;
   error?: string;
@@ -22,17 +22,17 @@ export const agentModel = wrapLanguageModel({
   }),
 });
 
-let state: State = { phase: "idle", progress: 0 };
+let state: ModelState = { phase: "idle", progress: 0 };
 export const getState = () => state;
 
-const listeners = new Set<(s: State) => void>();
+const listeners = new Set<(s: ModelState) => void>();
 
-export function subscribe(fn: (s: State) => void) {
+export function subscribe(fn: (s: ModelState) => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
 
-function setState(s: State) {
+function setState(s: ModelState) {
   state = s;
   listeners.forEach((fn) => fn(s));
 }

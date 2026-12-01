@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 import ChatOverlay from "./chat-overlay/App";
 import { toImageBitmap } from "@/lib/browser";
+import { pauseMedia } from "@/lib/browser";
 
 export default defineContentScript({
   matches: ["*://*/*"],
@@ -19,7 +20,10 @@ export default defineContentScript({
       position: "modal",
       anchor: "body",
       zIndex: 99999,
+      isolateEvents: ["keydown", "keyup", "keypress", "wheel", "click"],
       onMount: (container, _, shadowHost) => {
+        pauseMedia();
+
         shadowHost.setAttribute("popover", "manual");
         shadowHost.showPopover();
         container.style.pointerEvents = "none";
@@ -36,6 +40,7 @@ export default defineContentScript({
             closing: false,
           }),
         );
+
         return root;
       },
       onRemove: (root) => {

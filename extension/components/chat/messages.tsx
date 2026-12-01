@@ -32,7 +32,7 @@ function Messages({
   return (
     <motion.div
       layout="position"
-      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-3"
+      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4"
       style={{
         borderRadius: "36px",
       }}
@@ -45,7 +45,7 @@ function Messages({
             key={idx}
             ref={isLastTurn ? lastTurnRef : undefined}
             className={cn(
-              "flex flex-col gap-3 p-4 shrink-0",
+              "flex flex-col gap-4 p-4 shrink-0",
               isLastTurn && "min-h-full",
             )}
           >
@@ -99,16 +99,15 @@ function AssistantMessage({
   };
 
   return (
-    <article key={message.id} className="w-full flex flex-col gap-0">
-      <div className="px-3">
-        <Trace
-          parts={message.parts}
-          hasResponse={hasResponse}
-          intent={intent}
-          complexity={complexity}
-          status={status}
-        />
-      </div>
+    <article key={message.id} className="w-full flex flex-col">
+      <Trace
+        parts={message.parts}
+        hasResponse={hasResponse}
+        intent={intent}
+        complexity={complexity}
+        status={status}
+      />
+
       <motion.div
         onClick={handleClick}
         onMouseDown={() => {
@@ -118,7 +117,7 @@ function AssistantMessage({
           scale,
         }}
         className={cn(
-          "p-3 py-2 rounded-3xl border border-dashed border-transparent",
+          "p-3 rounded-2xl",
           status === "ready" &&
             "active:bg-zinc-50/12 active:cursor-copy hover:border-zinc-50/0 transition-colors delay-100 duration-200",
         )}

@@ -26,7 +26,7 @@ const RipplingText = ({
             opacity: [1, 0.4, 1],
             filter: ["blur(0px)", "blur(1px)", "blur(0px)"],
             transition: {
-              duration: 0.4,
+              duration: 0.3,
               delay: index * 0.028,
               ease: "easeInOut",
               repeat: Infinity,
