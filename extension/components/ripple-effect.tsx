@@ -21,7 +21,7 @@ type Props = {
 const DEFAULT_IMG = "https://picsum.photos/seed/5100/1920/1080";
 
 // Tuning knobs
-const THICKNESS = 0.08;
+const THICKNESS = 0.06;
 const STRENGTH = 0.28;
 const ABERRATION = 0.04;
 const GLOW = 0.12;

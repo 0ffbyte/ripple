@@ -287,3 +287,10 @@ export const pauseMedia = (root: ParentNode = document) => {
     }
   }
 };
+
+export const resumeMedia = (root: ParentNode = document) => {
+  for (const el of root.querySelectorAll("*")) {
+    if (el instanceof HTMLMediaElement && el.paused) el.play();
+    if (el.shadowRoot) resumeMedia(el.shadowRoot);
+  }
+};

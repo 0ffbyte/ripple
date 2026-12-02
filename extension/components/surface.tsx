@@ -51,7 +51,7 @@ export default function Surface({
         opacity: 0,
         filter: "blur(24px)",
         y: 256,
-        width: width ? 128 : undefined,
+        width: width ? 92 : undefined,
         scale: 0.4,
       }}
       animate={{

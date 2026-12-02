@@ -134,6 +134,7 @@ function AssistantMessage({
                   id={message.id}
                   value={part.text}
                   streaming={part.state === "streaming"}
+                  caret
                 />
               </motion.div>
             );

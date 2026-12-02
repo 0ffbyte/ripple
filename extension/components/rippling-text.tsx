@@ -21,10 +21,10 @@ const RipplingText = ({
             opacity: 0,
           }}
           animate={{
-            y: [0, -2, 0, 2, 0, 0, 0],
-            rotate: [0, -12, 0, 6, 0, 0, 0],
+            y: [0, -2, 0, 1, 0],
+            rotate: [0, -12, 0, 6, 0],
             opacity: [1, 0.4, 1],
-            filter: ["blur(0px)", "blur(1px)", "blur(0px)"],
+            filter: ["blur(0px)", "blur(2px)", "blur(0px)"],
             transition: {
               duration: 0.3,
               delay: index * 0.028,

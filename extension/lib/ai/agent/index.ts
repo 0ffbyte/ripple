@@ -67,7 +67,7 @@ const Agent = new ToolLoopAgent({
       : [];
 
     const prunedMessages = pruneMessages({
-      messages: [...activeTabMessage, ...(settings.messages ?? []).slice(-6)],
+      messages: [...activeTabMessage, ...(settings.messages ?? []).slice(-8)],
       reasoning: "before-last-message",
       toolCalls: "before-last-2-messages",
       emptyMessages: "remove",

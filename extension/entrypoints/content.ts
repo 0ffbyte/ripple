@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 import ChatOverlay from "./chat-overlay/App";
 import { toImageBitmap } from "@/lib/browser";
-import { pauseMedia } from "@/lib/browser";
+import { pauseMedia, resumeMedia } from "@/lib/browser";
 
 export default defineContentScript({
   matches: ["*://*/*"],
@@ -20,7 +20,7 @@ export default defineContentScript({
       position: "modal",
       anchor: "body",
       zIndex: 99999,
-      isolateEvents: ["keydown", "keyup", "keypress", "wheel", "click"],
+      isolateEvents: ["keydown", "keyup", "keypress", "wheel"],
       onMount: (container, _, shadowHost) => {
         pauseMedia();
 
@@ -45,6 +45,7 @@ export default defineContentScript({
       },
       onRemove: (root) => {
         root?.unmount();
+        resumeMedia();
       },
     });
 
