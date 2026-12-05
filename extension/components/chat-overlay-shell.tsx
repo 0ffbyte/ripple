@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { unlockAudio } from "@/lib/audio";
 import Thread from "./thread";
 import Surface from "./surface";
-import Composer from "./chat/composer";
+import Composer, { type FileAttachment } from "./chat/composer";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 
 export default function ChatOverlayShell({
@@ -17,13 +17,13 @@ export default function ChatOverlayShell({
   closing?: boolean;
   onClosed?: () => void;
 }) {
-  const { messages, sendMessage, status, stop, error, regenerate } =
-    useChat<RippleUIMessage>({
-      transport: portTransport,
-    });
+  const { messages, sendMessage, status, stop } = useChat<RippleUIMessage>({
+    transport: portTransport,
+  });
 
   // Composer input
   const [input, setInput] = useState("");
+  const [attachment, setAttachment] = useState<FileAttachment | null>(null);
   const [hasSelection, setHasSelection] = useState(!!selection.trim());
 
   // Thread resize
@@ -56,7 +56,7 @@ export default function ChatOverlayShell({
       stop();
       return;
     }
-    if (!text) return;
+    if (!text && !attachment) return;
 
     sendMessage({
       parts: [
@@ -68,10 +68,21 @@ export default function ChatOverlayShell({
               },
             ]
           : []),
-        { type: "text" as const, text },
+        ...(attachment
+          ? [
+              {
+                type: "file" as const,
+                mediaType: attachment.mediaType,
+                filename: attachment.filename,
+                url: attachment.url,
+              },
+            ]
+          : []),
+        ...(text ? [{ type: "text" as const, text }] : []),
       ],
     });
     setInput("");
+    setAttachment(null);
     setHasSelection(false);
   }
 
@@ -121,6 +132,8 @@ export default function ChatOverlayShell({
           hasMessages={hasMessages}
           status={status}
           hasSelection={hasSelection}
+          attachment={attachment}
+          setAttachment={setAttachment}
         />
       </Surface>
     </motion.div>

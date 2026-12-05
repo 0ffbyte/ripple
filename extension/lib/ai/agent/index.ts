@@ -43,7 +43,13 @@ const Agent = new ToolLoopAgent({
   prepareCall: async ({ options, ...settings }) => {
     const intent = options.intent;
     const complexity = options.complexity;
-    const think = complexity !== "low";
+    const lastUser = [...(settings.messages ?? [])]
+      .reverse()
+      .find((message) => message.role === "user");
+    const hasFile =
+      Array.isArray(lastUser?.content) &&
+      lastUser.content.some((part) => part.type === "file");
+    const think = complexity !== "low" || hasFile;
     const instructions = await buildSystemPrompt(think);
     const skills = intent ? await loadSkills([intent]) : [];
     console.log(
@@ -52,14 +58,16 @@ const Agent = new ToolLoopAgent({
     );
     console.log("complexity:", complexity);
     const activeTab = await getActiveTab();
-    const activeTabMessage: ModelMessage[] = activeTab
+    const prependMessages: ModelMessage[] = activeTab
       ? [
           {
             role: "user",
             content: [
               {
                 type: "text",
-                text: `I am currently on the following tab: ${activeTab.title} (${activeTab.url})`,
+                text: `I am currently on the following tab: ${activeTab.title} (${activeTab.url}).
+                ${hasFile && "I have a file attachement provided. Analyse it thoroughly."}
+                `,
               },
             ],
           },
@@ -67,7 +75,7 @@ const Agent = new ToolLoopAgent({
       : [];
 
     const prunedMessages = pruneMessages({
-      messages: [...activeTabMessage, ...(settings.messages ?? []).slice(-8)],
+      messages: [...prependMessages, ...(settings.messages ?? []).slice(-8)],
       reasoning: "before-last-message",
       toolCalls: "before-last-2-messages",
       emptyMessages: "remove",

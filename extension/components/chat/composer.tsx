@@ -7,8 +7,15 @@ import {
   ArrowUpIcon,
   SquareIcon,
   LoaderIcon,
+  XIcon,
 } from "lucide-react";
 import type { ChatStatus } from "ai";
+
+export type FileAttachment = {
+  url: string;
+  mediaType: string;
+  filename?: string;
+};
 
 export default function Composer({
   input,
@@ -17,6 +24,8 @@ export default function Composer({
   hasMessages,
   status,
   hasSelection,
+  attachment,
+  setAttachment,
 }: {
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
@@ -24,90 +33,143 @@ export default function Composer({
   hasMessages: boolean;
   status: ChatStatus;
   hasSelection: boolean;
+  attachment: FileAttachment | null;
+  setAttachment: React.Dispatch<React.SetStateAction<FileAttachment | null>>;
 }) {
-  const canSend = input.trim().length > 0;
+  const canSend = input.trim().length > 0 || attachment !== null;
   const busy = status === "streaming" || status === "submitted";
 
-  return (
-    <motion.div
-      layout="position"
-      initial={{ opacity: 0, filter: "blur(4px)" }}
-      animate={{ opacity: 1, filter: "blur(0px)" }}
-      transition={{ duration: 0.4, delay: 0.28, ease: "easeInOut" }}
-      className="flex items-center justify-between"
-    >
-      <Button>
-        <PlusIcon
-          size={20}
-          strokeWidth={2}
-          className="text-zinc-50 opacity-40"
-        />
-      </Button>
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file?.type.startsWith("image/")) return;
 
-      <PromptInput
-        input={input}
-        setInput={setInput}
-        handleSend={handleSend}
-        hasMessages={hasMessages}
-        placeholder={hasSelection ? "Ask Ripple about this" : undefined}
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return;
+      setAttachment({
+        url: reader.result,
+        mediaType: file.type,
+        filename: file.name,
+      });
+      inputRef.current?.focus();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={onFile}
       />
 
-      <div className="flex items-center gap-2">
-        <AnimatePresence mode="popLayout">
-          <Button>
-            <MicIcon
-              size={20}
-              strokeWidth={2}
-              className="text-zinc-50 opacity-40"
-            />
-          </Button>
+      {attachment && (
+        <motion.div
+          initial={{ opacity: 0, filter: "blur(4px)" }}
+          animate={{ opacity: 1, filter: "blur(0px)" }}
+          exit={{ opacity: 0, filter: "blur(4px)" }}
+          transition={{ duration: 0.2, ease: "easeInOut" }}
+          className="relative w-fit"
+        >
+          <img
+            src={attachment.url}
+            alt={attachment.filename ?? "Attached image"}
+            className="h-16 max-w-40 rounded-3xl object-cover"
+          />
+          <button
+            type="button"
+            onClick={() => setAttachment(null)}
+            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900/60 text-zinc-50 backdrop-blur-md"
+          >
+            <XIcon size={12} strokeWidth={2} />
+          </button>
+        </motion.div>
+      )}
 
-          {(canSend || busy) && (
-            <Button
-              className={cn(
-                "bg-zinc-900/20 text-zinc-50 transition-colors duration-70",
-              )}
-              onClick={handleSend}
-            >
-              {status === "streaming" ? (
-                <SquareIcon
-                  size={16}
-                  strokeWidth={2}
-                  fill="currentColor"
-                  className="opacity-90"
-                />
-              ) : status === "submitted" ? (
-                <LoaderIcon
-                  size={20}
-                  strokeWidth={2}
-                  className="opacity-90 animate-spin"
-                />
-              ) : (
-                <ArrowUpIcon size={20} strokeWidth={2} className="opacity-90" />
-              )}
-            </Button>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.div>
+      <motion.div
+        layout="position"
+        initial={{ opacity: 0, filter: "blur(4px)" }}
+        animate={{ opacity: 1, filter: "blur(0px)" }}
+        transition={{ duration: 0.4, delay: 0.28, ease: "easeInOut" }}
+        className="flex items-center justify-between"
+      >
+        <Button onClick={() => fileRef.current?.click()}>
+          <PlusIcon
+            size={20}
+            strokeWidth={2}
+            className="text-zinc-50 opacity-40"
+          />
+        </Button>
+
+        <PromptInput
+          ref={inputRef}
+          input={input}
+          setInput={setInput}
+          handleSend={handleSend}
+          hasMessages={hasMessages}
+          placeholder={hasSelection ? "Ask Ripple about this" : undefined}
+        />
+
+        <div className="flex items-center gap-2">
+          <Button
+            className={cn(
+              "transition-colors duration-200 text-zinc-50",
+              (canSend || busy) && "bg-zinc-900/20",
+            )}
+            onClick={handleSend}
+            disabled={!canSend}
+          >
+            {status === "streaming" ? (
+              <SquareIcon
+                size={16}
+                strokeWidth={2}
+                fill="currentColor"
+                className="opacity-90"
+              />
+            ) : status === "submitted" ? (
+              <LoaderIcon
+                size={20}
+                strokeWidth={2}
+                className="opacity-90 animate-spin"
+              />
+            ) : (
+              <ArrowUpIcon
+                size={20}
+                strokeWidth={2}
+                className={cn(
+                  "transition-opacity duration-200",
+                  canSend ? "opacity-90" : "opacity-40",
+                )}
+              />
+            )}
+          </Button>
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
 const PromptInput = ({
+  ref,
   input,
   setInput,
   handleSend,
   hasMessages,
   placeholder = "Ask Ripple",
 }: {
+  ref: React.RefObject<HTMLTextAreaElement | null>;
   input: string;
   setInput: React.Dispatch<React.SetStateAction<string>>;
   handleSend: () => void;
   hasMessages: boolean;
   placeholder?: string;
 }) => {
-  const ref = useRef<HTMLTextAreaElement>(null);
-
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

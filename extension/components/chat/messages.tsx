@@ -3,7 +3,7 @@ import { motion, useSpring } from "motion/react";
 import { cn } from "cn";
 import Markdown from "./markdown";
 import { groupByTurn } from "@/lib/ui";
-import { isTextUIPart, isToolUIPart, type ChatStatus } from "ai";
+import { isFileUIPart, isTextUIPart, isToolUIPart, type ChatStatus } from "ai";
 import Trace from "./trace";
 import ToolWidget from "./tool-widget";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
@@ -152,9 +152,9 @@ function AssistantMessage({
 function UserMessage({ message }: { message: RippleUIMessage }) {
   return (
     <motion.article
-      initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
+      initial={{ opacity: 0, filter: "blur(4px)", y: 24 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.2, delay: 0.28 }}
       key={message.id}
       className="flex flex-col gap-2 w-fit items-end self-end max-w-[80%]"
     >
@@ -173,6 +173,15 @@ function UserMessage({ message }: { message: RippleUIMessage }) {
             >
               <span>With Selection </span> <TextCursorInputIcon size={20} />
             </div>
+          );
+        if (isFileUIPart(part) && part.mediaType.startsWith("image"))
+          return (
+            <img
+              key={idx}
+              src={part.url}
+              alt={part.filename ?? "Attached image"}
+              className="max-h-28 rounded-3xl object-cover"
+            />
           );
       })}
     </motion.article>

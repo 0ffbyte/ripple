@@ -38,7 +38,7 @@ export default function Surface({
   return (
     <motion.div
       layout
-      whileTap={{ scale: 0.99 }}
+      whileTap={{ scale: 0.98 }}
       onLayoutAnimationStart={() => {
         if (isStatic) return;
         highlight.jump(0);
@@ -49,8 +49,8 @@ export default function Surface({
       }}
       initial={{
         opacity: 0,
-        filter: "blur(24px)",
-        y: 256,
+        filter: "blur(16px)",
+        y: 360,
         width: width ? 92 : undefined,
         scale: 0.4,
       }}
@@ -65,6 +65,7 @@ export default function Surface({
         type: "spring",
         stiffness: 300,
         damping: 16,
+        mass: 1.2,
         filter: {
           duration: 0.6,
         },
@@ -80,7 +81,7 @@ export default function Surface({
         backdropFilter: "blur(24px)",
         boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
       }}
-      className={cn("bg-zinc-800/55 relative", className)}
+      className={cn("bg-zinc-800/50 relative", className)}
       {...props}
     >
       {/* highlight */}

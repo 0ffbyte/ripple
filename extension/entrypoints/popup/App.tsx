@@ -38,9 +38,10 @@ export default function Popup() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-zinc-50/50">Information</p>
-        <p>Model ID: onnx-community/gemma-4-E2B-it-ONNX</p>
-        <p>Model Version: 1.0.0</p>
+        <p className="text-zinc-50/50">Preferences</p>
+        <p>Persona</p>
+        <p>Sound</p>
+        <p>Shortcut</p>
       </div>
     </div>
   );
