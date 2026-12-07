@@ -185,13 +185,14 @@ const readHistory = tool({
 const playGame = tool({
   deferLoading: DEFERRED,
   description:
-    "Open a game. Use when the user asks to play a game, play Skip, or wants something to do.",
+    "Open a game for the user to play. Use when the user asks to play a game, play Skip, or wants something to do.",
   inputSchema: z.object({}),
   execute: async () => {
     // simulated delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 400));
     return {
-      text: "Launched Skip, the pond stone-skipping game. Hop lily pads and reeds. Stay low under dragonflies.",
+      result: "Launched Skip, the pond stone-skipping game.",
+      hint: "Hop lily pads and reeds. Stay low under dragonflies.",
     };
   },
 });

@@ -1,4 +1,5 @@
 import {
+  hasToolCall,
   isStepCount,
   pruneMessages,
   ToolLoopAgent,

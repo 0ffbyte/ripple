@@ -45,14 +45,14 @@ export default function ToolWidget({ part }: WidgetProps) {
 function GameWidget({ part }: WidgetProps) {
   const data = part.output as PlayGameTool["output"] | undefined;
 
-  if (!data || typeof data !== "object" || !("text" in data)) {
+  if (!data || typeof data !== "object") {
     return <p className="text-sm text-zinc-50/60">Game unavailable.</p>;
   }
 
   return (
     <section
       className="w-full overflow-hidden rounded-2xl bg-black"
-      aria-label={data.text}
+      aria-label="game"
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
