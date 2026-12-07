@@ -12,22 +12,6 @@ import { loadSkills } from "../skills/registry";
 import buildSystemPrompt from "./system";
 import { COMPLEXITY, INTENTS } from "./router";
 
-function tabShotMessage(dataUrl: string): ModelMessage | undefined {
-  const match = /^data:(image\/[a-zA-Z+.-]+);base64,(.+)$/.exec(dataUrl);
-  if (!match?.[1] || !match[2]) return;
-  return {
-    role: "assistant",
-    content: [
-      { type: "text", text: "Screenshot of the tab I just read." },
-      {
-        type: "file",
-        mediaType: match[1],
-        data: { type: "data", data: match[2] },
-      },
-    ],
-  };
-}
-
 const Agent = new ToolLoopAgent({
   model: agentModel,
   tools: toolRegistry,
@@ -65,9 +49,15 @@ const Agent = new ToolLoopAgent({
             content: [
               {
                 type: "text",
-                text: `I am currently on the following tab: ${activeTab.title} (${activeTab.url}).
-                ${hasFile && "I have a file attachement provided. Analyse it thoroughly."}
-                `,
+                text: [
+                  hasFile
+                    ? "I have a file attachment provided. Analyze it thoroughly."
+                    : `I am currently on the following tab: ${activeTab.title} (${activeTab.url})`,
+                  complexity === "high" &&
+                    "Reason about this task thoroughly to refine your response. Don't skip any steps.",
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               },
             ],
           },

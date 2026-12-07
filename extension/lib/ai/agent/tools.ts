@@ -182,6 +182,20 @@ const readHistory = tool({
 /*  Utility                                                                   */
 /* -------------------------------------------------------------------------- */
 
+const playGame = tool({
+  deferLoading: DEFERRED,
+  description:
+    "Open a game. Use when the user asks to play a game, play Skip, or wants something to do.",
+  inputSchema: z.object({}),
+  execute: async () => {
+    // simulated delay
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return {
+      text: "Launched Skip, the pond stone-skipping game. Hop lily pads and reeds. Stay low under dragonflies.",
+    };
+  },
+});
+
 const getWeather = tool({
   deferLoading: DEFERRED,
   description: "Get current weather.",
@@ -224,6 +238,7 @@ export const toolRegistry = {
   search_web: searchWeb,
   read_history: readHistory,
   get_weather: getWeather,
+  play_game: playGame,
 };
 
 export type ToolName = keyof typeof toolRegistry;
@@ -233,3 +248,4 @@ export type ReadTabTool = InferUITool<typeof readTab>;
 export type ReadHistoryTool = InferUITool<typeof readHistory>;
 export type GetWeatherTool = InferUITool<typeof getWeather>;
 export type ListTabsTool = InferUITool<typeof listTabs>;
+export type PlayGameTool = InferUITool<typeof playGame>;

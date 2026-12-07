@@ -95,11 +95,17 @@ function AssistantMessage({
         })
         .join("\n"),
     );
-    playTraceCue("start");
+    playTraceCue("begin");
   };
 
   return (
-    <article key={message.id} className="w-full flex flex-col">
+    <motion.article
+      key={message.id}
+      className="w-full flex flex-col"
+      initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
+      animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+      transition={{ duration: 0.2 }}
+    >
       <Trace
         parts={message.parts}
         hasResponse={hasResponse}
@@ -125,18 +131,13 @@ function AssistantMessage({
         {message.parts.map((part, idx) => {
           if (isTextUIPart(part)) {
             return (
-              <motion.div
+              <Markdown
                 key={idx}
-                initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
-                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-              >
-                <Markdown
-                  id={message.id}
-                  value={part.text}
-                  streaming={part.state === "streaming"}
-                  caret
-                />
-              </motion.div>
+                id={message.id}
+                value={part.text}
+                streaming={part.state === "streaming"}
+                caret
+              />
             );
           }
 
@@ -145,14 +146,14 @@ function AssistantMessage({
           }
         })}
       </motion.div>
-    </article>
+    </motion.article>
   );
 }
 
 function UserMessage({ message }: { message: RippleUIMessage }) {
   return (
     <motion.article
-      initial={{ opacity: 0, filter: "blur(4px)", y: 24 }}
+      initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2, delay: 0.28 }}
       key={message.id}

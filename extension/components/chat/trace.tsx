@@ -12,6 +12,7 @@ import {
 import { cn } from "cn";
 import type {
   ListTabsTool,
+  PlayGameTool,
   ReadHistoryTool,
   ReadTabTool,
   SearchWebTool,
@@ -20,7 +21,7 @@ import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
 import type { Complexity, Intent } from "@/lib/ai/agent/router";
 import { pickVerb } from "@/lib/verbs";
-import RipplingText from "../rippling-text";
+import RipplingText from "./rippling-text";
 
 const getTraceLabel = (isActive: boolean, seconds: number) => {
   if (isActive) return <RipplingText text="Rippling" />;
@@ -29,23 +30,35 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
   return <span className="text-zinc-50/60">Done</span>;
 };
 
+const COMPLEXITY_METER = [
+  { level: "low", color: "bg-teal-400" },
+  { level: "medium", color: "bg-yellow-400" },
+  { level: "high", color: "bg-red-400" },
+] as const;
+
 function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
   const rippleVerb = useMemo(() => pickVerb(complexity), [complexity]);
+  const active = COMPLEXITY_METER.findIndex(
+    (step) => step.level === complexity,
+  );
   return (
-    <motion.p
-      key="trace-loader"
-      initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
-      animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="flex items-center gap-2 p-3 pb-0"
-    >
+    <p key="trace-loader" className="flex items-center gap-2 p-3 pb-0">
       <RipplingText text={rippleVerb ?? ""} />
-      {/* <span>
-        {complexity === "high" && "🌶️🌶️🌶️"}
-        {complexity === "medium" && "🌶️🌶️"}
-        {complexity === "low" && "🌶️"}
-      </span> */}
-    </motion.p>
+      <span
+        className="flex items-center gap-1"
+        aria-label={`${complexity} complexity`}
+      >
+        {COMPLEXITY_METER.map((step, i) => (
+          <span
+            key={step.level}
+            className={cn(
+              "w-1.5 h-3 rounded-full",
+              i <= active ? step.color : "bg-zinc-50/20",
+            )}
+          />
+        ))}
+      </span>
+    </p>
   );
 }
 export default function Trace({
@@ -77,12 +90,12 @@ export default function Trace({
   useEffect(() => {
     if (wasActive.current === null) {
       wasActive.current = isActive;
-      if (isActive) playTraceCue("start");
+      if (isActive) playTraceCue("begin");
       return;
     }
 
     if (wasActive.current !== isActive) {
-      playTraceCue(isActive ? "start" : "end");
+      playTraceCue(isActive ? "begin" : "done");
       wasActive.current = isActive;
     }
   }, [isActive]);
@@ -348,6 +361,21 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
           ) : (
             "a tab"
           )}
+        </p>
+      );
+    }
+
+    case "play_game": {
+      const verb =
+        status === "done"
+          ? "Hit"
+          : status === "error"
+            ? "Failed hitting"
+            : "Hitting";
+
+      return (
+        <p className={cn("text-zinc-50/60", isLive && "animate-pulse")}>
+          {verb} the Arcade
         </p>
       );
     }

@@ -2,7 +2,12 @@ import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import { cn } from "cn";
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
-import type { GetWeatherTool, ToolName } from "@/lib/ai/agent/tools";
+import type {
+  GetWeatherTool,
+  PlayGameTool,
+  ToolName,
+} from "@/lib/ai/agent/tools";
+import RippleSkip from "@/components/ripple-skip";
 
 type WidgetProps = {
   part: ToolUIPart | DynamicToolUIPart;
@@ -11,6 +16,7 @@ type WidgetProps = {
 
 const widgets: Partial<Record<ToolName, ComponentType<WidgetProps>>> = {
   get_weather: WeatherWidget,
+  play_game: GameWidget,
 };
 
 function hasWidget(name: string): name is ToolName {
@@ -29,10 +35,31 @@ export default function ToolWidget({ part }: WidgetProps) {
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2 }}
+      className="mb-2"
     >
       <Widget part={part} />
     </motion.div>
   ) : null;
+}
+
+function GameWidget({ part }: WidgetProps) {
+  const data = part.output as PlayGameTool["output"] | undefined;
+
+  if (!data || typeof data !== "object" || !("text" in data)) {
+    return <p className="text-sm text-zinc-50/60">Game unavailable.</p>;
+  }
+
+  return (
+    <section
+      className="w-full overflow-hidden rounded-2xl bg-black"
+      aria-label={data.text}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+    >
+      <RippleSkip />
+    </section>
+  );
 }
 
 function WeatherWidget({ part }: WidgetProps) {

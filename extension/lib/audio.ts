@@ -16,7 +16,9 @@ export const unlockAudio = () => {
   window.addEventListener("keydown", unlock, true);
 };
 
-export const playTraceCue = async (cue: "start" | "end", volume = 0.44) => {
+type TraceCue = "begin" | "done";
+
+export const playTraceCue = async (cue: TraceCue, volume = 0.44) => {
   try {
     const context = getContext();
     if (context.state !== "running") await context.resume();
@@ -28,12 +30,12 @@ export const playTraceCue = async (cue: "start" | "end", volume = 0.44) => {
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     const now = context.currentTime;
-    const duration = cue === "start" ? 0.1 : 0.44;
+    const duration = cue === "begin" ? 0.1 : 0.44;
 
     oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(cue === "start" ? 300 : 300, now);
+    oscillator.frequency.setValueAtTime(cue === "begin" ? 300 : 300, now);
 
-    if (cue === "end") {
+    if (cue === "done") {
       oscillator.frequency.linearRampToValueAtTime(660, now + duration);
     }
 

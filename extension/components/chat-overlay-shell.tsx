@@ -7,6 +7,7 @@ import Thread from "./thread";
 import Surface from "./surface";
 import Composer, { type FileAttachment } from "./chat/composer";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
+import { playTraceCue } from "@/lib/audio";
 
 export default function ChatOverlayShell({
   selection,
@@ -19,6 +20,7 @@ export default function ChatOverlayShell({
 }) {
   const { messages, sendMessage, status, stop } = useChat<RippleUIMessage>({
     transport: portTransport,
+    onFinish: () => threadCollapsed && playTraceCue("done"),
   });
 
   // Composer input
@@ -51,6 +53,7 @@ export default function ChatOverlayShell({
 
   // Message send handler
   function handleSend() {
+    threadCollapsed && setThreadCollapsed(false);
     const text = input.trim();
     if (busy) {
       stop();

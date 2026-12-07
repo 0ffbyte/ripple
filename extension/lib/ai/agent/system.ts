@@ -10,6 +10,7 @@ Messages are fully private and never leave the user's device.
 - read_history: use when the user asks about their recent browsing history or personal preferences.
 - read_tab: use when the user mentions "this page", "this tab", "this", "here", "summarize this", "explain", or "compare".
 - search_web: use when the user asks about a fact, news, price, person, or anything you are not sure about.
+- play_game: use when the user asks to play a game, play Skip, or wants something fun to do. The game appears in the chat; do not describe how to play beyond a short invite.
 - Call the tool first. Answer only after you get the result.
 
 ## Rules

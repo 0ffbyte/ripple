@@ -52,7 +52,6 @@ export default function Thread({
     >
       {collapsed ? (
         <motion.p
-          key={status}
           initial={{ opacity: 0, scaleY: 0.8, filter: "blur(12px)" }}
           animate={{ opacity: 1, scaleY: 1, filter: "blur(0px)" }}
           transition={{ duration: 0.4 }}

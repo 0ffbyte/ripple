@@ -1,11 +1,14 @@
 "use client";
+import RippleSkip from "@/components/ripple-skip";
 import { cn } from "cn";
 import { motion } from "motion/react";
 
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans">
-      <RipplingText text="Rippling" />
+      <div className="w-140 h-fit">
+        <RippleSkip />
+      </div>
     </div>
   );
 }
