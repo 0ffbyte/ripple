@@ -104,7 +104,7 @@ function AssistantMessage({
       className="w-full flex flex-col"
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: 0.2, delay: 0.12 }}
     >
       <Trace
         parts={message.parts}
@@ -155,7 +155,7 @@ function UserMessage({ message }: { message: RippleUIMessage }) {
     <motion.article
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.2, delay: 0.28 }}
+      transition={{ duration: 0.2, delay: 0.24 }}
       key={message.id}
       className="flex flex-col gap-2 w-fit items-end self-end max-w-[80%]"
     >

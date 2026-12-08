@@ -11,7 +11,7 @@ import { agentModel } from "../model";
 import { toolRegistry } from "./tools";
 import { loadSkills } from "../skills/registry";
 import buildSystemPrompt from "./system";
-import { COMPLEXITY, INTENTS } from "./router";
+import { COMPLEXITY, INTENTS, type Complexity } from "./router";
 
 const Agent = new ToolLoopAgent({
   model: agentModel,
@@ -78,7 +78,33 @@ const Agent = new ToolLoopAgent({
       instructions: [instructions, ...skills.map((s) => s.content)]
         .filter(Boolean)
         .join("\n\n"),
+      runtimeContext: {
+        intent,
+        complexity,
+        think,
+        hasFile,
+      },
     };
+  },
+  prepareStep: async ({ messages, runtimeContext }) => {
+    const complexity = runtimeContext.complexity as Complexity;
+    const intent = runtimeContext.intent as string;
+
+    if (complexity !== "high") return {};
+
+    const planningNudge: ModelMessage = {
+      role: "assistant",
+      content: [
+        {
+          type: "text",
+          text: `This is a high-complexity ${intent} task. Let me plan the next step before acting. 
+          Also, I need to provide the user with follow-up questions they can pick from to make our conversation more engaging.
+          Follow-up questions must be one concise and relevant to the user's main enquiry.`,
+        },
+      ],
+    };
+
+    return { messages: [...messages, planningNudge] };
   },
 });
 

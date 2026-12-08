@@ -1,7 +1,6 @@
 import type { Complexity, Intent } from "@/lib/ai/agent/router";
 
 const RIPPLE_VERBS = {
-  // Surface: tiny, playful, effortless
   low: [
     "Skipping a pebble",
     "Hopping lily pads",
@@ -14,7 +13,6 @@ const RIPPLE_VERBS = {
     "Wetting a fingertip",
     "Catching a glint",
   ],
-  // Mid-water: crafting, hauling, steady labor
   medium: [
     "Baiting the hook",
     "Hauling in the net",
@@ -27,7 +25,6 @@ const RIPPLE_VERBS = {
     "Patching the leaky canoe",
     "Rowing with purpose",
   ],
-  // Deep sea: dark, pressurized, expedition
   high: [
     "Lowering the bathysphere",
     "Chasing the anglerfish light",

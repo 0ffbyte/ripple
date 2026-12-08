@@ -17,11 +17,13 @@ export type Intent = (typeof INTENTS)[number];
 export type Complexity = (typeof COMPLEXITY)[number];
 
 const SYSTEM = `
-Classify user intent and return one of the following: ${INTENTS.join(", ")}. 
-Classify the complexity of the request based on the following:
+Classify the user's message. Reply with exactly one line and nothing else.
+Intent must be one of: ${INTENTS.join(", ")}.
+Complexity must be one of:
 - low: simple requests like "what is the weather?" or a greeting like "hello" or "sup?"
 - medium: requests that require some thinking like "what is the best way to learn a new language?" or "summarise this article"
 - high: requests that require a lot of thinking like philosophical questions or "whats the meaning of life?" or for financial or medical advice like "how do I invest in the stock market?"
+If unsure between two levels, pick the higher one.
 Respond in this manner:
 intent: <intent>, complexity: <low|medium|high>`;
 
