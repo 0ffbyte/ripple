@@ -10,10 +10,7 @@ Run every step in order. Do not write the final answer until step 4.
 1. read_tab: get the product name, price, and specs.
 2. read_history: get the user's taste, past interest, and typical budget.
 3. search_web: look up the price if the page does not show one. Always search for deals or cheaper alternatives, even if the price is known.
-4. Final answer: verdict first (**Buy**, **Wait**, or **Skip**), then 2 to 4 short bullets covering:
-   - fit with the user's taste
-   - price versus alternatives
-   - any deal found
+4. Final answer: tell the user wether to buy or wait based on the information gathered.
 
 ## Rules
 
