@@ -10,6 +10,7 @@ import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import { TextCursorInputIcon } from "lucide-react";
 import { animate } from "motion";
 import { playTraceCue } from "@/lib/audio";
+import type { Task } from "@/lib/ai/agent/router";
 
 function Messages({
   messages,
@@ -75,7 +76,7 @@ function AssistantMessage({
   const hasResponse = message.parts.some(
     (part) => isTextUIPart(part) && part.text.length > 0,
   );
-  const intent = message.metadata?.intent ?? "chat";
+  const task = message.metadata?.task ?? ("chat" as Task);
   const complexity = message.metadata?.complexity ?? "low";
 
   const scale = useSpring(1, {
@@ -104,12 +105,12 @@ function AssistantMessage({
       className="w-full flex flex-col"
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-      transition={{ duration: 0.2, delay: 0.12 }}
+      transition={{ duration: 0.2 }}
     >
       <Trace
         parts={message.parts}
         hasResponse={hasResponse}
-        intent={intent}
+        task={task}
         complexity={complexity}
         status={status}
       />

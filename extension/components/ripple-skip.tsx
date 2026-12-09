@@ -298,7 +298,7 @@ export default function RippleSkip() {
   }, []);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!["Space", "ArrowUp", "Enter"].includes(e.code)) return;
+    if (!["ArrowUp"].includes(e.code)) return;
     e.preventDefault();
     if (!e.repeat) actRef.current();
   };
@@ -306,8 +306,8 @@ export default function RippleSkip() {
   const dim = { color: DIM };
   const [title, hint] =
     mode === "idle"
-      ? ["A small wonder of a game", "Press space to skip"]
-      : [quip, `${score} skips. Press space`];
+      ? ["A small wonder of a game", "Tap to skip"]
+      : [quip, `${score} skips. Tap to skip`];
 
   return (
     <div

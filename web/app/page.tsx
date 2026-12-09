@@ -1,14 +1,12 @@
 "use client";
-import RippleSkip from "@/components/ripple-skip";
 import { cn } from "cn";
 import { motion } from "motion/react";
+import { Fragment } from "react";
 
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans">
-      <div className="w-140 h-fit">
-        <RippleSkip />
-      </div>
+      <RipplingText text="Fishing for answers" />
     </div>
   );
 }
@@ -16,38 +14,58 @@ export default function Home() {
 const RipplingText = ({
   text,
   className,
+  cycle = 1,
 }: {
   text: string;
   className?: string;
+  cycle?: number;
 }) => {
-  const chars = text.split("");
+  const words = text.split(" ");
+
+  // Keep the total wave length reasonable for long strings
+  const stagger = Math.min(0.04, 0.8 / Math.max(text.length, 1));
+
+  let index = 0;
+
   return (
-    <p className={cn("", className)}>
-      {chars.map((char, index) => (
-        <motion.span
-          key={index}
-          className="inline-block"
-          initial={{
-            y: 0,
-            rotate: 0,
-            opacity: 0,
-          }}
-          animate={{
-            y: [0, -2, 0, 1, 0],
-            rotate: [0, -12, 0, 6, 0],
-            opacity: [1, 0.4, 1],
-            filter: ["blur(0px)", "blur(2px)", "blur(0px)"],
-            transition: {
-              duration: 0.28,
-              delay: index * 0.028,
-              ease: "easeInOut",
-              repeat: Infinity,
-              repeatType: "loop",
-            },
-          }}
-        >
-          {char === " " ? "\u00A0" : char}
-        </motion.span>
+    <p className={cn(className)} aria-label={text}>
+      {words.map((word, w) => (
+        <Fragment key={w}>
+          {/* nowrap per word so lines only break between words */}
+          <span aria-hidden className="inline-block whitespace-nowrap">
+            {word.split("").map((char) => {
+              const i = index++;
+              return (
+                <motion.span
+                  key={i}
+                  className="inline-block will-change-transform"
+                  initial={false}
+                  animate={{
+                    y: [0, -4, 0, 0],
+                    rotate: [0, -8, 0, 0],
+                    opacity: [1, 0.5, 1, 1],
+                    filter: [
+                      "blur(0px)",
+                      "blur(1px)",
+                      "blur(0px)",
+                      "blur(0px)",
+                    ],
+                  }}
+                  transition={{
+                    duration: cycle,
+                    times: [0, 0.12, 0.28, 1], // motion in the first ~28%, rest after
+                    ease: "easeInOut",
+                    repeat: Infinity,
+                    delay: i * stagger,
+                  }}
+                >
+                  {char}
+                </motion.span>
+              );
+            })}
+          </span>
+          {w < words.length - 1 && " "}
+        </Fragment>
       ))}
     </p>
   );

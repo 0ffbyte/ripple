@@ -1,4 +1,4 @@
-import { screenshotTab } from "../browser";
+import { screenshotTab } from "../browser/tabs";
 
 type JobContext = {
   msg: { type: string; [key: string]: unknown };

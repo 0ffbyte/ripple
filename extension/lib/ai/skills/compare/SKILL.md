@@ -5,6 +5,9 @@ description: Compare two or more options in a table with a verdict.
 
 # Compare
 
+1. read_tab for each page.
+2. Final answer: a table, then a one line recommendation.
+
 # {A} vs {B}
 
 > {One sentence: the main difference and who each suits.}

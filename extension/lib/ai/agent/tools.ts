@@ -1,11 +1,7 @@
 import { tool, type InferUITool } from "ai";
 import { z } from "zod";
-import {
-  addTabToAgentGroup,
-  extractTabContent,
-  resolveTab,
-  waitForTab,
-} from "@/lib/browser";
+import { extractTabContent } from "@/lib/browser/extract";
+import { addTabToAgentGroup, resolveTab, waitForTab } from "@/lib/browser/tabs";
 import { getLocationContext } from "./system";
 
 const DEFERRED = false; // eanbles toolSearch
@@ -123,7 +119,7 @@ const searchWeb = tool({
       await waitForTab(tabId, "AI overview");
 
       // Extract
-      const result = await extractTabContent(tabId, 2000);
+      const result = await extractTabContent(tabId);
 
       if (!result.text)
         return { error: "Could not extract Google search results." };
@@ -162,7 +158,6 @@ const readHistory = tool({
     const sortedHistory = history
       .map((item) => ({
         title: item.title,
-        url: item.url,
         lastVisit: item.lastVisitTime
           ? new Date(item.lastVisitTime).toISOString()
           : undefined,

@@ -12,14 +12,13 @@ import {
 import { cn } from "cn";
 import type {
   ListTabsTool,
-  PlayGameTool,
   ReadHistoryTool,
   ReadTabTool,
   SearchWebTool,
 } from "@/lib/ai/agent/tools";
 import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
-import type { Complexity, Intent } from "@/lib/ai/agent/router";
+import type { Complexity, Task } from "@/lib/ai/agent/router";
 import { pickVerb } from "@/lib/verbs";
 import RipplingText from "./rippling-text";
 
@@ -65,13 +64,13 @@ export default function Trace({
   parts,
   hasResponse,
   status,
-  intent,
+  task,
   complexity,
 }: {
   parts: UIMessage["parts"];
   hasResponse: boolean;
   status: ChatStatus;
-  intent?: Intent;
+  task?: Task;
   complexity?: Complexity;
 }) {
   const traceParts = parts.filter(
@@ -155,7 +154,7 @@ export default function Trace({
                 transition={{ duration: 0.2, delay: idx * 0.04 }}
               >
                 {part.type === "reasoning" ? (
-                  <ReasoningStep part={part} intent={intent} />
+                  <ReasoningStep part={part} task={task} />
                 ) : (
                   <ToolStep part={part as ToolUIPart} />
                 )}
@@ -170,10 +169,10 @@ export default function Trace({
 
 const ReasoningStep = ({
   part,
-  intent,
+  task,
 }: {
   part: ReasoningUIPart;
-  intent?: Intent | null;
+  task?: Task;
 }) => {
   const isActive = part.state === "streaming";
   const ref = useRef<HTMLDivElement>(null);
@@ -187,7 +186,7 @@ const ReasoningStep = ({
     }
   }, [part.text, isActive]);
 
-  const label = useMemo(() => getThoughtLabel(intent), [intent]);
+  const label = useMemo(() => getThoughtLabel(task ?? "chat"), [task]);
   if (!isActive && label == null) return null;
 
   return (

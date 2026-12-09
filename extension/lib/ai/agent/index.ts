@@ -1,17 +1,16 @@
 import {
-  hasToolCall,
   isStepCount,
   pruneMessages,
   ToolLoopAgent,
   type ModelMessage,
 } from "ai";
 import { z } from "zod";
-import { getActiveTab } from "@/lib/browser";
+import { getActiveTab } from "@/lib/browser/tabs";
 import { agentModel } from "../model";
 import { toolRegistry } from "./tools";
 import { loadSkills } from "../skills/registry";
 import buildSystemPrompt from "./system";
-import { COMPLEXITY, INTENTS, type Complexity } from "./router";
+import { COMPLEXITY, TASKS, type Complexity, type Task } from "./router";
 
 const Agent = new ToolLoopAgent({
   model: agentModel,
@@ -22,11 +21,11 @@ const Agent = new ToolLoopAgent({
   topK: 64,
   maxRetries: 3,
   callOptionsSchema: z.object({
-    intent: z.enum(INTENTS).nullable(),
+    task: z.enum(TASKS).nullable(),
     complexity: z.enum(COMPLEXITY).nullable(),
   }),
   prepareCall: async ({ options, ...settings }) => {
-    const intent = options.intent;
+    const task = options.task;
     const complexity = options.complexity;
     const lastUser = [...(settings.messages ?? [])]
       .reverse()
@@ -36,12 +35,10 @@ const Agent = new ToolLoopAgent({
       lastUser.content.some((part) => part.type === "file");
     const think = complexity !== "low" || hasFile;
     const instructions = await buildSystemPrompt(think);
-    const skills = intent ? await loadSkills([intent]) : [];
-    console.log(
-      "skills:",
-      skills.map((s) => s.skillName),
-    );
+    const skills = task ? await loadSkills([task]) : [];
+    console.log("task:", task);
     console.log("complexity:", complexity);
+
     const activeTab = await getActiveTab();
     const prependMessages: ModelMessage[] = activeTab
       ? [
@@ -54,8 +51,6 @@ const Agent = new ToolLoopAgent({
                   hasFile
                     ? "I have a file attachment provided. Analyze it thoroughly."
                     : `I am currently on the following tab: ${activeTab.title} (${activeTab.url})`,
-                  complexity === "high" &&
-                    "Reason about this task thoroughly to refine your response. Don't skip any steps.",
                 ]
                   .filter(Boolean)
                   .join("\n"),
@@ -79,7 +74,7 @@ const Agent = new ToolLoopAgent({
         .filter(Boolean)
         .join("\n\n"),
       runtimeContext: {
-        intent,
+        task,
         complexity,
         think,
         hasFile,
@@ -88,7 +83,7 @@ const Agent = new ToolLoopAgent({
   },
   prepareStep: async ({ messages, runtimeContext }) => {
     const complexity = runtimeContext.complexity as Complexity;
-    const intent = runtimeContext.intent as string;
+    const task = runtimeContext.task as Task;
 
     if (complexity !== "high") return {};
 
@@ -97,8 +92,9 @@ const Agent = new ToolLoopAgent({
       content: [
         {
           type: "text",
-          text: `This is a high-complexity ${intent} task. Let me plan the next step before acting. 
+          text: `This is a high-complexity ${task} task. Let me plan the next step before acting. 
           Also, I need to provide the user with follow-up questions they can pick from to make our conversation more engaging.
+          If It's a question about a product I really need to look up it's price online using the search_web tool.
           Follow-up questions must be one concise and relevant to the user's main enquiry.`,
         },
       ],

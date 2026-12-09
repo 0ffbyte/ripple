@@ -2,8 +2,7 @@ import "../assets/tailwind.css";
 import { createRoot, type Root } from "react-dom/client";
 import { createElement } from "react";
 import ChatOverlay from "./chat-overlay/App";
-import { toImageBitmap } from "@/lib/browser";
-import { pauseMedia, resumeMedia } from "@/lib/browser";
+import { pauseMedia, resumeMedia, toImageBitmap } from "@/lib/browser/dom";
 
 export default defineContentScript({
   matches: ["*://*/*"],

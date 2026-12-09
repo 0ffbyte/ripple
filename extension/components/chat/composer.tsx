@@ -1,9 +1,8 @@
 import { useRef, useLayoutEffect } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { cn } from "cn";
 import {
   PlusIcon,
-  MicIcon,
   ArrowUpIcon,
   SquareIcon,
   LoaderIcon,

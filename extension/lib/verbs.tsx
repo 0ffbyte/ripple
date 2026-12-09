@@ -1,4 +1,4 @@
-import type { Complexity, Intent } from "@/lib/ai/agent/router";
+import type { Complexity, Task } from "@/lib/ai/agent/router";
 
 const RIPPLE_VERBS = {
   low: [
@@ -39,7 +39,13 @@ const RIPPLE_VERBS = {
   ],
 } as const;
 
-const THOUGHT_LABELS: Record<Intent, readonly string[]> = {
+const THOUGHT_LABELS: Record<Task, readonly string[]> = {
+  "buy-decision": [
+    "Thought briefly",
+    "Took a moment",
+    "Paused for a beat",
+    "Gave it a quick think",
+  ],
   summarise: [
     "Skimmed this",
     "Boiled it down",
@@ -77,9 +83,9 @@ export function pickVerb(complexity: Complexity) {
   return verbs[Math.floor(Math.random() * verbs.length)];
 }
 
-export function getThoughtLabel(intent: Intent | null | undefined): string {
-  if (!intent) return "Thought briefly";
-  const labels = THOUGHT_LABELS[intent];
+export function getThoughtLabel(task: Task): string {
+  if (!task) return "Thought briefly";
+  const labels = THOUGHT_LABELS[task];
   if (!labels) return "Dove through it";
   return labels[Math.floor(Math.random() * labels.length)]!;
 }

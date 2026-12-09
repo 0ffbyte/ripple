@@ -1,9 +1,9 @@
 import { type UIMessage } from "ai";
 import { z } from "zod";
-import { COMPLEXITY, INTENTS } from "./router";
+import { COMPLEXITY, TASKS } from "./router";
 
 export const messageMetadataSchema = z.object({
-  intent: z.enum(INTENTS).nullable().optional(),
+  task: z.enum(TASKS).nullable().optional(),
   complexity: z.enum(COMPLEXITY).nullable().optional(),
 });
 
