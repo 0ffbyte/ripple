@@ -4,6 +4,7 @@ import { getTurn } from "@/lib/ui";
 import type { RippleUIMessage } from "./types";
 
 export const TASKS = [
+  "analyze-image",
   "buy-decision",
   "summarise",
   "explain",
@@ -49,6 +50,7 @@ export default async function router(
   messages: RippleUIMessage[],
 ): Promise<{ task: Task; complexity: Complexity }> {
   const trimmed = getTurn(messages, 2);
+  console.log("trimmed turn:", trimmed);
   if (!trimmed) return { task: "chat", complexity: "low" };
 
   try {

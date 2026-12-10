@@ -17,9 +17,17 @@ export const groupByTurn = (messages: RippleUIMessage[]): Turn[] => {
   return turns;
 };
 
+const IMAGE_ATTACHMENT_TEXT =
+  "I have provided an image attachment. Analyze it thoroughly.";
+
 function messageText(message: RippleUIMessage): string {
   return message.parts
-    .map((part) => (part.type === "text" ? part.text : ""))
+    .map((part) => {
+      if (part.type === "text") return part.text;
+      if (part.type === "file" && part.mediaType.startsWith("image"))
+        return IMAGE_ATTACHMENT_TEXT;
+      return "";
+    })
     .join(" ")
     .trim();
 }
