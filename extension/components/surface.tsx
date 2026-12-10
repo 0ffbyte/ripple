@@ -78,7 +78,7 @@ export default function Surface({
       }}
       style={{
         borderRadius: "36px",
-        backdropFilter: "blur(24px)",
+        backdropFilter: "blur(20px)",
         boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
       }}
       className={cn("bg-zinc-800/50 relative", className)}

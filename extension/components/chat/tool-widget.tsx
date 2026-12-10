@@ -51,7 +51,7 @@ function GameWidget({ part }: WidgetProps) {
 
   return (
     <section
-      className="w-full overflow-hidden rounded-2xl bg-black"
+      className="w-full overflow-clip rounded-2xl"
       aria-label="game"
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}

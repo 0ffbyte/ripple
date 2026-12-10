@@ -6,10 +6,10 @@ type JobContext = {
   sendResponse: (response: unknown) => void;
 };
 
-async function captureImage({ sender, sendResponse }: JobContext) {
+async function captureImage({ msg, sender, sendResponse }: JobContext) {
   try {
     const tabId = sender.tab?.id ?? 0;
-    const dataUrl = await screenshotTab(tabId, 80);
+    const dataUrl = await screenshotTab(tabId, msg.quality as number);
     sendResponse({ dataUrl });
   } catch (error: unknown) {
     sendResponse({

@@ -37,6 +37,9 @@ function Messages({
       style={{
         borderRadius: "36px",
       }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.6 }}
     >
       {turns.map((turn, idx) => {
         const isLastTurn = idx === turns.length - 1;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 // Ripple "Skip", Apple II edition. 280x100 pixel canvas, one phosphor colour.
 const W = 280,
@@ -98,6 +98,7 @@ const Cursor = () => <span className="cur">_</span>;
 
 export default function RippleSkip() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const actRef = useRef(() => {});
   const soundRef = useRef(true);
   const [mode, setMode] = useState<Mode>("idle");
@@ -153,7 +154,7 @@ export default function RippleSkip() {
       s.best = Math.max(s.best, s.sc);
       ring(SX, 35);
       beep(110, 0.3, 0.06);
-      setQuip(quipFor(s.sc));
+      setQuip(quipFor(s.sc) ?? "");
       setBest(s.best);
       setMode("over");
     };
@@ -189,13 +190,12 @@ export default function RippleSkip() {
 
       if (playing) {
         s.dist += speed * dt;
-        const sc = Math.floor(s.dist / 16);
-        if (sc !== s.sc) setScore((s.sc = sc));
         if (!s.grounded) {
           s.vy += GRAV * dt;
           s.y -= s.vy * dt;
           if (s.y <= 0) {
             Object.assign(s, { y: 0, vy: 0, grounded: true });
+            setScore((s.sc += 1));
             ring(SX, 19);
             beep(300 + Math.random() * 120);
           }
@@ -230,11 +230,10 @@ export default function RippleSkip() {
     const px = (x: number, y: number, w = 1, h = 1) =>
       ctx.fillRect(Math.round(x), Math.round(y), w, h);
     const blit = (x: number, y: number, rects: number[][]) =>
-      rects.forEach(([dx, dy, w, h]) => px(x + dx, y + dy, w, h));
+      rects.forEach(([dx, dy, w, h]) => px(x + (dx ?? 0), y + (dy ?? 0), w, h));
 
     const draw = () => {
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, H);
 
       // water: surface line and drifting dashes
       ctx.fillStyle = DIM;
@@ -270,7 +269,7 @@ export default function RippleSkip() {
           blit(o.x, top, [
             [0, 3, 10],
             [10, 3, 2, 2],
-            ...WINGS[Math.floor(s.t / 5) % 2],
+            ...(WINGS[Math.floor(s.t / 5) % 2] ?? []),
           ]);
       }
 
@@ -291,29 +290,37 @@ export default function RippleSkip() {
     };
     raf = requestAnimationFrame(loop);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (!["Space", "ArrowUp", "Enter"].includes(e.code)) return;
-      e.preventDefault();
-      if (!e.repeat) actRef.current();
-    };
-    window.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", onKey);
     };
   }, []);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowUp"].includes(e.code)) return;
+    e.preventDefault();
+    if (!e.repeat) actRef.current();
+  };
 
   const dim = { color: DIM };
   const [title, hint] =
     mode === "idle"
-      ? ["A small wonder of a game", "Press space to skip"]
-      : [quip, `${score} skips. Press space`];
+      ? ["A small wonder of a game", "Tap to skip"]
+      : [quip, `${score} skips.`];
+  const command =
+    mode === "play"
+      ? "[↑] HOP"
+      : mode === "over"
+        ? "[↑] OR [TAP] TO SKIP AGAIN"
+        : "[↑] OR [TAP] TO BEGIN";
 
   return (
     <div
-      className="h-full flex items-center justify-center p-4"
+      ref={rootRef}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      className="h-full flex items-center justify-center p-4 outline-none"
       style={{
-        background: "#000",
+        background: "rgba(0, 0, 0, 0.6)",
         color: FG,
         fontFamily: "'Courier New', Courier, monospace",
         textTransform: "uppercase",
@@ -325,22 +332,22 @@ export default function RippleSkip() {
       <div className="w-full" style={{ maxWidth: 760 }}>
         <div className="flex items-center justify-between mb-3 text-sm">
           <div>
-            ]RUN SKIP
+            RUN SKIP
             <Cursor />
           </div>
           <div className="flex items-center gap-4">
             <span style={dim}>HI {pad4(best)}</span>
             <span>SCORE {pad4(score)}</span>
-            <button onClick={() => setSound((v) => !v)} style={dim}>
-              [SOUND {sound ? "ON" : "OFF"}]
-            </button>
           </div>
         </div>
 
         <div
           className="relative cursor-pointer select-none"
           style={{ border: `2px solid ${DIM}`, touchAction: "manipulation" }}
-          onPointerDown={() => actRef.current()}
+          onPointerDown={() => {
+            rootRef.current?.focus({ preventScroll: true });
+            actRef.current();
+          }}
         >
           <canvas
             ref={canvasRef}
@@ -374,8 +381,12 @@ export default function RippleSkip() {
             </div>
           )}
         </div>
-        <div className="text-xs mt-3" style={dim}>
-          Hop lily pads and reeds. Stay low under dragonflies.
+        <div className="flex items-center justify-between pt-3">
+          <span style={dim}>{command}</span>
+
+          <button onClick={() => setSound((v) => !v)} style={dim}>
+            [SOUND {sound ? "ON" : "OFF"}]
+          </button>
         </div>
       </div>
     </div>

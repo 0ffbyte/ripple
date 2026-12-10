@@ -15,8 +15,8 @@ import { COMPLEXITY, TASKS, type Complexity, type Task } from "./router";
 const Agent = new ToolLoopAgent({
   model: agentModel,
   tools: toolRegistry,
-  stopWhen: [isStepCount(6)],
-  temperature: 0.85,
+  stopWhen: [isStepCount(8)],
+  temperature: 1,
   topP: 0.9,
   topK: 64,
   maxRetries: 3,
@@ -27,12 +27,16 @@ const Agent = new ToolLoopAgent({
   prepareCall: async ({ options, ...settings }) => {
     const task = options.task;
     const complexity = options.complexity;
+
+    // Check if the last user message has a file attachment
     const lastUser = [...(settings.messages ?? [])]
       .reverse()
       .find((message) => message.role === "user");
     const hasFile =
       Array.isArray(lastUser?.content) &&
       lastUser.content.some((part) => part.type === "file");
+
+    // Only think if the complexity is not low or if there is a file attachment
     const think = complexity !== "low" || hasFile;
     const instructions = await buildSystemPrompt(think);
     const skills = task ? await loadSkills([task]) : [];
@@ -49,7 +53,7 @@ const Agent = new ToolLoopAgent({
                 type: "text",
                 text: [
                   hasFile
-                    ? "I have a file attachment provided. Analyze it thoroughly."
+                    ? "I have provided an image attachment. Analyze it thoroughly."
                     : `I am currently on the following tab: ${activeTab.title} (${activeTab.url})`,
                 ]
                   .filter(Boolean)
@@ -62,7 +66,7 @@ const Agent = new ToolLoopAgent({
 
     const prunedMessages = pruneMessages({
       messages: [...prependMessages, ...(settings.messages ?? []).slice(-8)],
-      reasoning: "before-last-message",
+      reasoning: "all",
       toolCalls: "before-last-2-messages",
       emptyMessages: "remove",
     });

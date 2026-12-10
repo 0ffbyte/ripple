@@ -32,7 +32,7 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
 const COMPLEXITY_METER = [
   { level: "low", color: "bg-teal-400" },
   { level: "medium", color: "bg-yellow-400" },
-  { level: "high", color: "bg-red-400" },
+  { level: "high", color: "bg-rose-400" },
 ] as const;
 
 function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
@@ -44,7 +44,7 @@ function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
     <p key="trace-loader" className="flex items-center gap-2 p-3 pb-0">
       <RipplingText text={rippleVerb ?? ""} />
       <span
-        className="flex items-center gap-1"
+        className="flex items-center gap-0.5"
         aria-label={`${complexity} complexity`}
       >
         {COMPLEXITY_METER.map((step, i) => (

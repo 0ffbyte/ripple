@@ -190,13 +190,12 @@ export default function RippleSkip() {
 
       if (playing) {
         s.dist += speed * dt;
-        const sc = Math.floor(s.dist / 16);
-        if (sc !== s.sc) setScore((s.sc = sc));
         if (!s.grounded) {
           s.vy += GRAV * dt;
           s.y -= s.vy * dt;
           if (s.y <= 0) {
             Object.assign(s, { y: 0, vy: 0, grounded: true });
+            setScore((s.sc += 1));
             ring(SX, 19);
             beep(300 + Math.random() * 120);
           }
@@ -234,8 +233,7 @@ export default function RippleSkip() {
       rects.forEach(([dx, dy, w, h]) => px(x + (dx ?? 0), y + (dy ?? 0), w, h));
 
     const draw = () => {
-      ctx.fillStyle = BG;
-      ctx.fillRect(0, 0, W, H);
+      ctx.clearRect(0, 0, W, H);
 
       // water: surface line and drifting dashes
       ctx.fillStyle = DIM;
@@ -306,8 +304,14 @@ export default function RippleSkip() {
   const dim = { color: DIM };
   const [title, hint] =
     mode === "idle"
-      ? ["A small wonder of a game", "Tap to skip"]
-      : [quip, `${score} skips. Tap to skip`];
+      ? ["A tiny pond skipping game", "Tap to skip"]
+      : [quip, `${score} skips.`];
+  const command =
+    mode === "play"
+      ? "[↑] HOP"
+      : mode === "over"
+        ? "[↑] OR [TAP] TO SKIP AGAIN"
+        : "[↑] OR [TAP] TO BEGIN";
 
   return (
     <div
@@ -316,7 +320,7 @@ export default function RippleSkip() {
       onKeyDown={onKeyDown}
       className="h-full flex items-center justify-center p-4 outline-none"
       style={{
-        background: "transparent",
+        background: "rgba(0, 0, 0, 0.6)",
         color: FG,
         fontFamily: "'Courier New', Courier, monospace",
         textTransform: "uppercase",
@@ -328,15 +332,12 @@ export default function RippleSkip() {
       <div className="w-full" style={{ maxWidth: 760 }}>
         <div className="flex items-center justify-between mb-3 text-sm">
           <div>
-            ]RUN SKIP
+            RUN SKIP
             <Cursor />
           </div>
           <div className="flex items-center gap-4">
             <span style={dim}>HI {pad4(best)}</span>
             <span>SCORE {pad4(score)}</span>
-            <button onClick={() => setSound((v) => !v)} style={dim}>
-              [SOUND {sound ? "ON" : "OFF"}]
-            </button>
           </div>
         </div>
 
@@ -374,14 +375,17 @@ export default function RippleSkip() {
                 <div>{title}</div>
                 <div style={dim} className="mt-1">
                   {hint}
-                  <Cursor />
                 </div>
               </div>
             </div>
           )}
         </div>
-        <div className="text-xs mt-3" style={dim}>
-          Hop lily pads and reeds. Stay low under dragonflies.
+        <div className="flex items-center justify-between pt-3 text-sm">
+          <span>{command}</span>
+
+          <button onClick={() => setSound((v) => !v)} style={dim}>
+            [SOUND {sound ? "ON" : "OFF"}]
+          </button>
         </div>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import "../assets/tailwind.css";
-import { createRoot, type Root } from "react-dom/client";
-import { createElement } from "react";
 import ChatOverlay from "./chat-overlay/App";
 import { pauseMedia, resumeMedia, toImageBitmap } from "@/lib/browser/dom";
+import { createRoot, type Root } from "react-dom/client";
+import { createElement } from "react";
 
 export default defineContentScript({
   matches: ["*://*/*"],
@@ -19,7 +19,7 @@ export default defineContentScript({
       position: "modal",
       anchor: "body",
       zIndex: 99999,
-      isolateEvents: ["keydown", "keyup", "keypress", "wheel"],
+      isolateEvents: ["keydown", "keyup", "keypress", "wheel"], // dismiss input events on underlying page
       onMount: (container, _, shadowHost) => {
         pauseMedia();
 
@@ -68,6 +68,7 @@ export default defineContentScript({
         try {
           const { dataUrl } = await browser.runtime.sendMessage({
             type: "CAPTURE",
+            quality: 22,
           });
 
           screenshot = { dataUrl, bitmap: await toImageBitmap(dataUrl) };
