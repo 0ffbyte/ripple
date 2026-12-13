@@ -43,6 +43,5 @@ export function getRecentMessages(
     .filter(Boolean)
     .slice(-Math.max(1, depth))
     .reverse()
-    .join("\n\n")
-    .trim();
+    .join("\n\n");
 }
