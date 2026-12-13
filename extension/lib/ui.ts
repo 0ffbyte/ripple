@@ -20,8 +20,9 @@ export const groupByTurn = (messages: RippleUIMessage[]): Turn[] => {
 const IMAGE_ATTACHMENT_TEXT =
   "I have provided an image attachment. Analyze it thoroughly.";
 
-function messageText(message: RippleUIMessage): string {
-  return message.parts
+function getMessageText(message: RippleUIMessage): string {
+  const role = message.role;
+  const content = message.parts
     .map((part) => {
       if (part.type === "text") return part.text;
       if (part.type === "file" && part.mediaType.startsWith("image"))
@@ -30,15 +31,17 @@ function messageText(message: RippleUIMessage): string {
     })
     .join(" ")
     .trim();
+  return `${role}: ${content}`;
 }
 
-export function getTurn(messages: RippleUIMessage[], depth = 2): string {
-  return groupByTurn(messages)
-    .slice(-Math.max(1, depth))
-    .map((turn) =>
-      turn.messages.map((message) => messageText(message)).filter(Boolean),
-    )
+export function getRecentMessages(
+  messages: RippleUIMessage[],
+  depth = 2,
+): string {
+  return messages
+    .map((message) => getMessageText(message).trim())
     .filter(Boolean)
+    .slice(-Math.max(1, depth))
     .reverse()
     .join("\n\n")
     .trim();

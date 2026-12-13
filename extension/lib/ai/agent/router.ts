@@ -1,6 +1,6 @@
 import { generateText } from "ai";
 import { baseModel } from "@/lib/ai/model";
-import { getTurn } from "@/lib/ui";
+import { getRecentMessages } from "@/lib/ui";
 import type { RippleUIMessage } from "./types";
 
 export const TASKS = [
@@ -19,7 +19,7 @@ export type Task = (typeof TASKS)[number];
 export type Complexity = (typeof COMPLEXITY)[number];
 
 const SYSTEM = `
-Classify the user's message. Reply with exactly one line and nothing else.
+Classify the user's last message from a conversation. Reply with exactly one line and nothing else.
 Task must be one of: ${TASKS.join(", ")}.
 Complexity must be one of:
 - low: simple requests like "what is the weather?" or a greeting like "hello" or "sup?"
@@ -49,8 +49,8 @@ function parseLabels(raw: string): {
 export default async function router(
   messages: RippleUIMessage[],
 ): Promise<{ task: Task; complexity: Complexity }> {
-  const trimmed = getTurn(messages, 2);
-  console.log("trimmed turn:", trimmed);
+  const trimmed = getRecentMessages(messages, 2);
+  console.log("trimmed messages:", trimmed);
   if (!trimmed) return { task: "chat", complexity: "low" };
 
   try {

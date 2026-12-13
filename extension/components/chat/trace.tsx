@@ -29,30 +29,32 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
   return <span className="text-zinc-50/60">Done</span>;
 };
 
-const COMPLEXITY_METER = [
-  { level: "low", color: "bg-teal-400" },
-  { level: "medium", color: "bg-yellow-400" },
-  { level: "high", color: "bg-rose-400" },
-] as const;
+const COMPLEXITY_METER = {
+  low: "bg-teal-400",
+  medium: "bg-yellow-400",
+  high: "bg-rose-400",
+} as const satisfies Record<Complexity, string>;
+
+const COMPLEXITY_LEVELS = Object.keys(COMPLEXITY_METER) as Complexity[];
 
 function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
   const rippleVerb = useMemo(() => pickVerb(complexity), [complexity]);
-  const active = COMPLEXITY_METER.findIndex(
-    (step) => step.level === complexity,
-  );
+  const active = Object.keys(COMPLEXITY_METER).indexOf(complexity);
+  const color = COMPLEXITY_METER[complexity];
+
   return (
     <p key="trace-loader" className="flex items-center gap-2 p-3 pb-0">
       <RipplingText text={rippleVerb ?? ""} />
       <span
-        className="flex items-center gap-0.5"
+        className="flex items-center gap-1"
         aria-label={`${complexity} complexity`}
       >
-        {COMPLEXITY_METER.map((step, i) => (
+        {COMPLEXITY_LEVELS.map((level, i) => (
           <span
-            key={step.level}
+            key={level}
             className={cn(
-              "w-1.5 h-3 rounded-full",
-              i <= active ? step.color : "bg-zinc-50/20",
+              "w-1.5 h-3.5 rounded-full",
+              i <= active ? color : "bg-zinc-50/20",
             )}
           />
         ))}

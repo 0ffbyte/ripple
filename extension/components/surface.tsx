@@ -77,7 +77,7 @@ export default function Surface({
         },
       }}
       style={{
-        borderRadius: "36px",
+        borderRadius: "40px",
         backdropFilter: "blur(20px)",
         boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
       }}
@@ -89,7 +89,7 @@ export default function Surface({
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          borderRadius: "36px",
+          borderRadius: "40px",
           boxShadow: HIGHLIGHT,
           opacity: highlight,
         }}

@@ -17,7 +17,7 @@ const Agent = new ToolLoopAgent({
   tools: toolRegistry,
   stopWhen: [isStepCount(8)],
   temperature: 1,
-  topP: 0.9,
+  topP: 0.95,
   topK: 64,
   maxRetries: 3,
   callOptionsSchema: z.object({

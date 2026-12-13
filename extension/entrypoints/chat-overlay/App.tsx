@@ -14,7 +14,7 @@ export default function ChatOverlay({
   onClosed?: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-99 w-screen h-screen flex items-end justify-center pb-8 font-sans text-zinc-50 pointer-events-none">
+    <div className="fixed inset-0 z-99 w-screen h-screen flex items-end justify-center pb-10 font-sans text-zinc-50 pointer-events-none">
       <RippleEffect image={screenshot.bitmap} closing={closing} />
       <ChatOverlayShell
         selection={selection}

@@ -37,12 +37,12 @@ const at = (v: Keyframes, i: number) =>
 
 /** Applies the defaults and packs the keyframes into two vec4 uniform arrays */
 function pack({
-  thickness = [0.04, 0.04, 0.12],
+  thickness = [0.06, 0.12, 0.03],
   strength = 0.24,
-  aberration = [0.08, 0.12, 0.08],
-  glow = [0.12, 0.08],
+  aberration = [0.08, 0.01, 0.12],
+  glow = 0.12,
   blur = 0.01,
-  delay = [0, 0.08, 0.12],
+  delay = [0, 0.12, 0.2],
   originX = 0.5,
   originY = 0.98,
 }: Ripple) {
@@ -156,7 +156,7 @@ void main() {
 
 export default function RippleEffect({
   image = "https://picsum.photos/seed/5100/1920/1080",
-  duration = 2800,
+  duration = 2400,
   autoplay = true,
   fadeOut = true,
   closing = false,
