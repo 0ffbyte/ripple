@@ -12,6 +12,13 @@ import { loadSkills } from "../skills/registry";
 import buildSystemPrompt from "./system";
 import { COMPLEXITY, TASKS, type Complexity, type Task } from "./router";
 
+type RuntimeContext = {
+  task: Task;
+  complexity: Complexity;
+  think: boolean;
+  hasFile: boolean;
+};
+
 const Agent = new ToolLoopAgent({
   model: agentModel,
   tools: toolRegistry,
@@ -59,6 +66,18 @@ const Agent = new ToolLoopAgent({
                   .filter(Boolean)
                   .join("\n"),
               },
+              complexity === "high"
+                ? {
+                    type: "text",
+                    text: `This is a high-complexity ${task} task. Let me plan the next step before acting. 
+                Also, I need to provide the user with follow-up questions they can pick from to make our conversation more engaging.
+                If It's a question about a product I really need to look up it's price online using the search_web tool.
+                Follow-up questions must be one concise and relevant to the user's main enquiry.`,
+                  }
+                : {
+                    type: "text",
+                    text: `This is a ${complexity} complexity ${task} task. Let me act immediately.`,
+                  },
             ],
           },
         ]
@@ -85,26 +104,23 @@ const Agent = new ToolLoopAgent({
       },
     };
   },
-  prepareStep: async ({ messages, runtimeContext }) => {
-    const complexity = runtimeContext.complexity as Complexity;
-    const task = runtimeContext.task as Task;
+  prepareStep: async ({ messages, stepNumber, runtimeContext }) => {
+    const { complexity } = runtimeContext as RuntimeContext;
 
-    if (complexity !== "high") return {};
+    // cleanup reasoning tokens on long agentic steps
+    if (stepNumber >= 2 && complexity !== "low") {
+      console.log("cleaned up reasoning tokens for step", stepNumber);
+      return {
+        messages: pruneMessages({
+          messages,
+          reasoning: "all",
+          toolCalls: "none",
+          emptyMessages: "remove",
+        }),
+      };
+    }
 
-    const planningNudge: ModelMessage = {
-      role: "assistant",
-      content: [
-        {
-          type: "text",
-          text: `This is a high-complexity ${task} task. Let me plan the next step before acting. 
-          Also, I need to provide the user with follow-up questions they can pick from to make our conversation more engaging.
-          If It's a question about a product I really need to look up it's price online using the search_web tool.
-          Follow-up questions must be one concise and relevant to the user's main enquiry.`,
-        },
-      ],
-    };
-
-    return { messages: [...messages, planningNudge] };
+    return {};
   },
 });
 

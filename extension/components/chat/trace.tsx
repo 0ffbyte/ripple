@@ -50,8 +50,11 @@ function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
         aria-label={`${complexity} complexity`}
       >
         {COMPLEXITY_LEVELS.map((level, i) => (
-          <span
+          <motion.div
             key={level}
+            initial={{ opacity: 0, filter: "blur(4px)", x: -2 }}
+            animate={{ opacity: 1, filter: "blur(0px)", x: 0 }}
+            transition={{ duration: 0.2, delay: i * 0.08 + 0.16 }}
             className={cn(
               "w-1.5 h-3.5 rounded-full",
               i <= active ? color : "bg-zinc-50/20",

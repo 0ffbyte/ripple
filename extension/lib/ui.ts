@@ -22,7 +22,7 @@ const IMAGE_ATTACHMENT_TEXT =
 
 function getMessageText(message: RippleUIMessage): string {
   const role = message.role;
-  const content = message.parts
+  let content = message.parts
     .map((part) => {
       if (part.type === "text") return part.text;
       if (part.type === "file" && part.mediaType.startsWith("image"))
@@ -31,6 +31,8 @@ function getMessageText(message: RippleUIMessage): string {
     })
     .join(" ")
     .trim();
+
+  if (role === "assistant") content = content.slice(-100);
   return `${role}: ${content}`;
 }
 
@@ -39,9 +41,8 @@ export function getRecentMessages(
   depth = 2,
 ): string {
   return messages
-    .map((message) => getMessageText(message).trim())
-    .filter(Boolean)
     .slice(-Math.max(1, depth))
+    .map(getMessageText)
     .reverse()
-    .join("\n\n");
+    .join("\n");
 }

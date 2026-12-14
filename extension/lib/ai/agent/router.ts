@@ -49,7 +49,8 @@ function parseLabels(raw: string): {
 export default async function router(
   messages: RippleUIMessage[],
 ): Promise<{ task: Task; complexity: Complexity }> {
-  const trimmed = getRecentMessages(messages, 2).slice(0, 100);
+  const trimmed = getRecentMessages(messages, 2);
+
   console.log("trimmed messages:", trimmed);
   if (!trimmed) return { task: "chat", complexity: "low" };
 

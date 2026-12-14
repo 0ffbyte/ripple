@@ -184,7 +184,7 @@ const playGame = tool({
   inputSchema: z.object({}),
   execute: async () => {
     // simulated delay
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 100));
     return {
       result: "Launched Skip, the pond stone-skipping game.",
       hint: "Hop lily pads and reeds. Stay low under dragonflies.",

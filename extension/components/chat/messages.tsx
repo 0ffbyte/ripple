@@ -21,11 +21,25 @@ function Messages({
 }) {
   const turns = useMemo(() => groupByTurn(messages), [messages]);
   const lastTurnRef = useRef<HTMLDivElement>(null);
+  const isInitialMount = useRef(true);
 
-  // auto scroll
+  // smooth scroll logic
   useEffect(() => {
+    if (isInitialMount.current) {
+      lastTurnRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "auto",
+      });
+      isInitialMount.current = false;
+    }
+
     if (turns.length < 2) return;
-    lastTurnRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    else {
+      lastTurnRef.current?.scrollIntoView({
+        block: "start",
+        behavior: "smooth",
+      });
+    }
   }, [turns.length]);
 
   if (messages.length === 0) return null;
@@ -33,9 +47,9 @@ function Messages({
   return (
     <motion.div
       layout="position"
-      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4"
+      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4 border-0 border-red-500"
       style={{
-        borderRadius: "36px",
+        borderRadius: "40px",
       }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
