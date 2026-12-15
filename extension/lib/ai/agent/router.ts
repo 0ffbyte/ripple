@@ -1,13 +1,13 @@
 import { generateText } from "ai";
-import { baseModel } from "@/lib/ai/model";
+import { getBaseModel } from "@/lib/ai/model";
 import { getRecentMessages } from "@/lib/ui";
 import type { RippleUIMessage } from "./types";
 
 export const TASKS = [
   "analyze-image",
   "buy-decision",
+  "research",
   "summarise",
-  "explain",
   "compare",
   "chat",
   "rewrite",
@@ -56,7 +56,7 @@ export default async function router(
 
   try {
     const { text: raw } = await generateText({
-      model: baseModel,
+      model: getBaseModel(),
       temperature: 0,
       maxOutputTokens: 32,
       system: SYSTEM,

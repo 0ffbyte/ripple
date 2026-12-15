@@ -6,7 +6,7 @@ import {
 } from "ai";
 import { z } from "zod";
 import { getActiveTab } from "@/lib/browser/tabs";
-import { agentModel } from "../model";
+import { getAgentModel } from "../model";
 import { toolRegistry } from "./tools";
 import { loadSkills } from "../skills/registry";
 import buildSystemPrompt from "./system";
@@ -20,7 +20,7 @@ type RuntimeContext = {
 };
 
 const Agent = new ToolLoopAgent({
-  model: agentModel,
+  model: getAgentModel(),
   tools: toolRegistry,
   stopWhen: [isStepCount(8)],
   temperature: 1,

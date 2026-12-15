@@ -8,6 +8,7 @@ import Surface from "./surface";
 import Composer, { type FileAttachment } from "./chat/composer";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import { playTraceCue } from "@/lib/audio";
+import { useModelStatus } from "@/entrypoints/popup/App";
 
 export default function ChatOverlayShell({
   selection,
@@ -18,10 +19,14 @@ export default function ChatOverlayShell({
   closing?: boolean;
   onClosed?: () => void;
 }) {
+  // Chat context
   const { messages, sendMessage, status, stop } = useChat<RippleUIMessage>({
     transport: portTransport,
     onFinish: () => threadCollapsed && playTraceCue("done"),
   });
+
+  // Model status
+  const { progress, phase } = useModelStatus();
 
   // Composer input
   const [input, setInput] = useState("");
@@ -53,13 +58,15 @@ export default function ChatOverlayShell({
 
   // Message send handler
   function handleSend() {
-    threadCollapsed && setThreadCollapsed(false);
-    const text = input.trim();
     if (busy) {
       stop();
       return;
     }
-    if (!text && !attachment) return;
+
+    const text = input.trim();
+
+    const canSend = (text || attachment) && phase !== "loading";
+    if (!canSend) return;
 
     sendMessage({
       parts: [
@@ -84,9 +91,11 @@ export default function ChatOverlayShell({
         ...(text ? [{ type: "text" as const, text }] : []),
       ],
     });
+
     setInput("");
     setAttachment(null);
     setHasSelection(false);
+    threadCollapsed && setThreadCollapsed(false);
   }
 
   return (
@@ -128,16 +137,23 @@ export default function ChatOverlayShell({
       />
 
       <Surface className="row-start-2 p-3" width={340}>
-        <Composer
-          input={input}
-          setInput={setInput}
-          handleSend={handleSend}
-          hasMessages={hasMessages}
-          status={status}
-          hasSelection={hasSelection}
-          attachment={attachment}
-          setAttachment={setAttachment}
-        />
+        {phase !== "loading" ? (
+          <Composer
+            input={input}
+            setInput={setInput}
+            handleSend={handleSend}
+            hasMessages={hasMessages}
+            status={status}
+            hasSelection={hasSelection}
+            attachment={attachment}
+            setAttachment={setAttachment}
+          />
+        ) : (
+          <div className="text-zinc-50/90 pointer-events-none flex flex-col gap-2 items-center justify-start p-2">
+            <p className="text-sm">Ripple is warming up...</p>
+            <progress value={progress} max={100} className="w-full" />
+          </div>
+        )}
       </Surface>
     </motion.div>
   );

@@ -7,7 +7,13 @@
 
 [ ] finish popup control center
 
-[ ] plan and execute a pre-release demo ...
+[x] onboarding
+
+- done tab reload on install
+- done fix stuck percentage
+- done show model progress within overlay
+
+[x] plan and execute a pre-release demo
 
 - script: start by showing ripple's strong agentic capability, then proceed to show vision and skip
 - site: product

@@ -49,7 +49,7 @@ function Messages({
       layout="position"
       className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4 border-0 border-red-500"
       style={{
-        borderRadius: "40px",
+        borderRadius: "36px",
       }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

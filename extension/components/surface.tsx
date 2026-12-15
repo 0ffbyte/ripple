@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import {
   animate,
   motion,
@@ -77,19 +78,17 @@ export default function Surface({
         },
       }}
       style={{
-        borderRadius: "40px",
         backdropFilter: "blur(20px)",
         boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
       }}
-      className={cn("bg-zinc-800/50 relative", className)}
+      className={cn("bg-zinc-800/50 relative rounded-[36px]", className)}
       {...props}
     >
       {/* highlight */}
       <motion.div
         aria-hidden
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 rounded-[36px]"
         style={{
-          borderRadius: "40px",
           boxShadow: HIGHLIGHT,
           opacity: highlight,
         }}

@@ -62,6 +62,13 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Looked at it from your side",
     "Worked out if it's worth it",
   ],
+  research: [
+    "Researched the topic",
+    "Looked into the topic",
+    "Investigated the topic",
+    "Dived into the topic",
+    "Explored the topic",
+  ],
   summarise: [
     "Skimmed this",
     "Boiled it down",
@@ -71,16 +78,6 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Cut it down to size",
     "Found what matters most",
     "Trimmed it to the essentials",
-  ],
-  explain: [
-    "Dove through it",
-    "Worked through the details",
-    "Broke it down",
-    "Traced how it fits together",
-    "Unpacked the idea",
-    "Walked through it step by step",
-    "Found a clear way in",
-    "Connected the dots",
   ],
   compare: [
     "Weighed both sides",

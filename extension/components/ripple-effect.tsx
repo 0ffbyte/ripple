@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** One value for every ripple, or one per ripple: [first, second, ...] */
 type Keyframes = number | number[];
@@ -166,6 +166,8 @@ export default function RippleEffect({
   const ref = useRef<HTMLCanvasElement>(null);
   const doneRef = useRef(onDone);
   const finished = useRef(false);
+  const [mounted, setMounted] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
   doneRef.current = onDone;
 
   // Compared by value, so inline arrays don't restart the effect on every render
@@ -176,11 +178,14 @@ export default function RippleEffect({
     if (finished.current) return;
     finished.current = true;
     doneRef.current?.();
+    setMounted(false);
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
     finished.current = false;
-    const canvas = ref.current!;
+    const canvas = ref.current;
+    if (!canvas) return;
     const gl = canvas.getContext("webgl2", { antialias: false, depth: false });
     if (!gl || !image || !autoplay) return;
 
@@ -280,17 +285,28 @@ export default function RippleEffect({
       gl.deleteTexture(texture);
       gl.deleteProgram(program);
     };
-  }, [image, duration, autoplay, fadeOut, uniforms, finish]);
+  }, [image, duration, autoplay, fadeOut, uniforms, finish, mounted]);
 
   useEffect(() => {
-    if (!closing) return;
-    const fade = ref.current!.animate(
+    if (!mounted) return;
+    const onScroll = () => setScrolled(true);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [mounted]);
+
+  useEffect(() => {
+    if (!mounted || (!closing && !scrolled)) return;
+    const canvas = ref.current;
+    if (!canvas) return;
+    const fade = canvas.animate(
       { opacity: 0 },
       { duration: CLOSE_MS, fill: "forwards" },
     );
     fade.onfinish = finish;
     return () => fade.cancel();
-  }, [closing, finish]);
+  }, [closing, scrolled, finish, mounted]);
+
+  if (!mounted) return null;
 
   return (
     <canvas
