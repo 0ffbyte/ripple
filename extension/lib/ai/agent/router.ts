@@ -6,7 +6,6 @@ import type { RippleUIMessage } from "./types";
 export const TASKS = [
   "analyze-image",
   "buy-decision",
-  "research",
   "summarise",
   "compare",
   "chat",

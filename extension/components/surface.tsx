@@ -15,7 +15,7 @@ interface SurfaceProps extends HTMLMotionProps<"div"> {
 }
 
 const HIGHLIGHT =
-  "inset 0 0 1px 1px rgba(255, 255, 255, 0.38), 0 0 0 1px rgba(0, 0, 0, 0.48)";
+  "inset 0 0 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.36)";
 
 export default function Surface({
   children,
@@ -65,16 +65,17 @@ export default function Surface({
       transition={{
         type: "spring",
         stiffness: 300,
-        damping: 16,
+        damping: 14,
         mass: 1.2,
+
         filter: {
-          duration: 0.6,
+          duration: 0.4,
         },
         width: {
           type: "spring",
           stiffness: 300,
           damping: 16,
-          delay: 0.28,
+          delay: 0.36,
         },
       }}
       style={{

@@ -62,13 +62,6 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Looked at it from your side",
     "Worked out if it's worth it",
   ],
-  research: [
-    "Researched the topic",
-    "Looked into the topic",
-    "Investigated the topic",
-    "Dived into the topic",
-    "Explored the topic",
-  ],
   summarise: [
     "Skimmed this",
     "Boiled it down",

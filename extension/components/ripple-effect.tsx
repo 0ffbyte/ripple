@@ -9,10 +9,14 @@ type Keyframes = number | number[];
 type Ripple = {
   thickness?: Keyframes;
   strength?: Keyframes;
+  /** Each ripple's life in ms. The front travels its whole path in this time and the strength eases to zero at death */
+  lifeTime?: Keyframes;
+  /** How far the front travels, as a fraction of the distance to the farthest corner. 1 covers the whole canvas, 0.5 stops halfway */
+  radius?: Keyframes;
   aberration?: Keyframes;
   glow?: Keyframes;
   blur?: Keyframes;
-  /** Fraction of duration. A number staggers ripples evenly, an array sets each start */
+  /** Start time in ms. A number staggers ripples evenly, an array sets each start */
   delay?: Keyframes;
   /** 0 to 1 from the left of the canvas */
   originX?: Keyframes;
@@ -22,7 +26,6 @@ type Ripple = {
 
 type Props = Ripple & {
   image?: string | ImageBitmap | null;
-  duration?: number;
   autoplay?: boolean;
   fadeOut?: boolean;
   closing?: boolean;
@@ -31,20 +34,24 @@ type Props = Ripple & {
 
 const MAX_RIPPLES = 8;
 const CLOSE_MS = 300;
+/** Stagger used past a delay array that has a single entry */
+const DEFAULT_GAP_MS = 128;
 
 const at = (v: Keyframes, i: number) =>
   Array.isArray(v) ? (v[Math.min(i, v.length - 1)] ?? 0) : v;
 
-/** Applies the defaults and packs the keyframes into two vec4 uniform arrays */
+/** Applies the defaults and packs the keyframes into uniform arrays */
 function pack({
-  thickness = [0.06, 0.12, 0.03],
-  strength = 0.24,
-  aberration = [0.08, 0.01, 0.12],
-  glow = 0.12,
-  blur = 0.01,
-  delay = [0, 0.12, 0.2],
+  thickness = [0.16, 0.06, 0.02, 0.01],
+  strength = [0.12, 0.8, 1.2, 1.2],
+  aberration = [0.01, 0.12, 0.12, 0.12],
+  glow = [0.2, 0.4, 0.6, 0.4],
+  blur = [0.08, 0.01, 0.01, 0.01],
+  lifeTime = [1600, 800, 1200, 1600],
+  radius = [0.4, 0.4, 0.2, 0.2],
+  delay = [120, 380, 380, 480],
   originX = 0.5,
-  originY = 0.98,
+  originY = 0.94,
 }: Ripple) {
   const tracks = [
     thickness,
@@ -52,6 +59,8 @@ function pack({
     aberration,
     glow,
     blur,
+    lifeTime,
+    radius,
     delay,
     originX,
     originY,
@@ -64,23 +73,35 @@ function pack({
 
   const startOf = (i: number) => {
     if (!Array.isArray(delay)) return delay * i;
-    if (i < delay.length) return delay[i];
+    if (i < delay.length) return delay[i]!;
     // Past the end of the array, keep the last gap going
     const last = at(delay, i);
-    const gap = delay.length > 1 ? last! - delay[delay.length - 2]! : 0.08;
+    const gap =
+      delay.length > 1 ? last - delay[delay.length - 2]! : DEFAULT_GAP_MS;
     return last + gap * (i - delay.length + 1);
   };
 
+  // Start times and lifetimes in ms
+  const starts = ripples.map((i) => Math.max(0, startOf(i)));
+  const life = ripples.map((i) => Math.max(1, at(lifeTime, i)));
+  // How far each front travels, as a fraction of the full distance
+  const reach = ripples.map((i) => Math.max(0, at(radius, i)));
+  // The effect ends when the last ripple dies
+  const end = Math.max(...ripples.map((i) => starts[i]! + life[i]!));
+
   return {
     count,
+    end,
+    life,
+    reach,
     // thickness, strength, aberration, glow
     shape: ripples.flatMap((i) =>
       [thickness, strength, aberration, glow].map((v) => at(v, i)),
     ),
-    // blur, delay, originX, originY
+    // blur, start (ms), originX, originY
     timing: ripples.flatMap((i) => [
       at(blur, i),
-      Math.max(0, Math.min(startOf(i)!, 0.8)),
+      starts[i]!,
       at(originX, i),
       at(originY, i),
     ]),
@@ -98,10 +119,12 @@ precision highp float;
 
 uniform sampler2D uImg;
 uniform vec2 uRes;
-uniform float uT, uFade, uMotion;
+uniform float uT, uEnd, uFade, uMotion; // uT and uEnd in ms
 uniform int uCount;
 uniform vec4 uShape[${MAX_RIPPLES}];  // thickness, strength, aberration, glow
-uniform vec4 uTiming[${MAX_RIPPLES}]; // blur, delay, origin.xy
+uniform vec4 uTiming[${MAX_RIPPLES}]; // blur, start (ms), origin.xy
+uniform float uLife[${MAX_RIPPLES}];  // lifetime (ms)
+uniform float uReach[${MAX_RIPPLES}]; // travel distance, 1 = past the farthest corner
 out vec4 color;
 
 void main() {
@@ -118,8 +141,8 @@ void main() {
     vec4 shape = uShape[i];
     vec4 timing = uTiming[i];
 
-    float t = (uT - timing.y) / (1.0 - timing.y); // every ripple ends at uT = 1
-    if (t <= 0.0) continue;
+    float t = (uT - timing.y) / uLife[i]; // 0 at birth, 1 at death
+    if (t <= 0.0 || t >= 1.0) continue;
 
     float thick = max(shape.x, 0.005);
     vec2 origin = timing.zw;
@@ -127,10 +150,14 @@ void main() {
     vec2 dir = rel / max(length(rel), 1.0);
     float far = length(max(origin, 1.0 - origin) * uRes) / uRes.y;
 
-    // Front travels past the farthest corner, easing out
-    float x = (length(rel) / uRes.y - (far + 5.0 * thick) * (1.0 - pow(1.0 - t, 2.5))) / thick;
+    // Front travels up to reach * (distance past the farthest corner), easing out
+    float travel = (far + 5.0 * thick) * uReach[i];
+    float x = (length(rel) / uRes.y - travel * (1.0 - pow(1.0 - t, 2.5))) / thick;
     float crest = exp(-x * x);
-    float ring = crest * smoothstep(0.0, 0.08, t) * (1.0 - 0.6 * t);
+
+    // Strength eases to exactly zero as the ripple reaches its lifetime
+    float decay = 1.0 - smoothstep(0.0, 1.0, t);
+    float ring = crest * smoothstep(0.0, 0.08, t) * decay;
 
     push += dir * x * ring * shape.y * thick * 8.0;
     split += dir * ring * shape.z * thick * 1.5;
@@ -150,13 +177,13 @@ void main() {
   );
   col += vec3(0.75, 0.88, 1.0) * shine * uMotion;
 
-  float a = smoothstep(0.0, 0.12, uT) * (1.0 - uFade * smoothstep(0.7, 1.0, uT));
+  float p = uT / uEnd;
+  float a = smoothstep(0.0, 0.12, p) * (1.0 - uFade * smoothstep(0.7, 1.0, p));
   color = vec4(col * a, a); // premultiplied
 }`;
 
 export default function RippleEffect({
   image = "https://picsum.photos/seed/5100/1920/1080",
-  duration = 2400,
   autoplay = true,
   fadeOut = true,
   closing = false,
@@ -237,13 +264,16 @@ export default function RippleEffect({
       if (bitmap !== image) bitmap.close();
 
       const u = (name: string) => gl.getUniformLocation(program, name);
-      const { count, shape, timing } = JSON.parse(uniforms);
+      const { count, end, life, reach, shape, timing } = JSON.parse(uniforms);
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
       gl.uniform1f(u("uFade"), fadeOut ? 1 : 0);
       gl.uniform1f(u("uMotion"), reduced ? 0 : 1);
+      gl.uniform1f(u("uEnd"), end);
       gl.uniform1i(u("uCount"), count);
       gl.uniform4fv(u("uShape"), shape);
       gl.uniform4fv(u("uTiming"), timing);
+      gl.uniform1fv(u("uLife"), life);
+      gl.uniform1fv(u("uReach"), reach);
 
       const uRes = u("uRes");
       const uT = u("uT");
@@ -251,7 +281,7 @@ export default function RippleEffect({
 
       const frame = (now: number) => {
         start ||= now;
-        const t = Math.min((now - start) / duration, 1);
+        const ms = Math.min(now - start, end);
 
         const dpr = Math.min(devicePixelRatio, 1.5);
         const w = Math.round(canvas.clientWidth * dpr);
@@ -263,11 +293,11 @@ export default function RippleEffect({
         }
 
         gl.uniform2f(uRes, w, h);
-        gl.uniform1f(uT, t);
+        gl.uniform1f(uT, ms);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
 
         // Without fadeOut, the last frame stays on screen
-        if (t < 1) raf = requestAnimationFrame(frame);
+        if (ms < end) raf = requestAnimationFrame(frame);
         else if (fadeOut) finish();
       };
 
@@ -285,7 +315,7 @@ export default function RippleEffect({
       gl.deleteTexture(texture);
       gl.deleteProgram(program);
     };
-  }, [image, duration, autoplay, fadeOut, uniforms, finish, mounted]);
+  }, [image, autoplay, fadeOut, uniforms, finish, mounted]);
 
   useEffect(() => {
     if (!mounted) return;

@@ -1,4 +1,5 @@
 import {
+  hasToolCall,
   isStepCount,
   pruneMessages,
   ToolLoopAgent,
@@ -26,7 +27,6 @@ const Agent = new ToolLoopAgent({
   temperature: 1,
   topP: 0.95,
   topK: 64,
-  maxRetries: 3,
   callOptionsSchema: z.object({
     task: z.enum(TASKS).nullable(),
     complexity: z.enum(COMPLEXITY).nullable(),

@@ -15,18 +15,18 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
-    "@ai-sdk/react": "^4.0.130",
-    "@browser-ai/transformers-js": "^3.0.4",
+    "@ai-sdk/react": "^4.0.203",
+    "@browser-ai/transformers-js": "^3.0.5",
     "@streamdown/code": "^2.0.0",
-    "ai": "^7.0.143",
+    "ai": "^7.1.7",
     "cn": "^0.4.0",
     "countries-and-timezones": "^3.11.0",
     "lucide-react": "^1.54.0",
-    "motion": "^13.4.6",
+    "motion": "^15.0.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "streamdown": "^2.7.0",
-    "three": "^0.186.1"
+    "streamdown": "^2.8.3",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.20",
@@ -35,7 +35,6 @@
     "@types/react-dom": "^19.2.3",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@types/three": "^0.186.0",
-    "@webgpu/types": "^0.1.74",
     "@wxt-dev/module-react": "^1.1.5",
     "postcss-rem-to-responsive-pixel": "^7.0.7",
     "react-syntax-highlighter": "^16.1.2",
