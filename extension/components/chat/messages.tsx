@@ -181,7 +181,7 @@ function UserMessage({ message }: { message: RippleUIMessage }) {
         if (isTextUIPart(part))
           return (
             <div key={idx} className="w-fit p-3 py-2 bg-zinc-50/12 rounded-3xl">
-              <p>{part.text}</p>
+              <p className="ellipsis line-clamp-3">{part.text}</p>
             </div>
           );
         if (part.type === "data-selection")

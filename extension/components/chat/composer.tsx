@@ -74,7 +74,7 @@ export default function Composer({
           animate={{ opacity: 1, filter: "blur(0px)" }}
           exit={{ opacity: 0, filter: "blur(4px)" }}
           transition={{ duration: 0.2, ease: "easeInOut" }}
-          className="relative w-fit"
+          className="relative w-fit flex items-center justify-center group"
         >
           <img
             src={attachment.url}
@@ -84,7 +84,7 @@ export default function Composer({
           <button
             type="button"
             onClick={() => setAttachment(null)}
-            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900/60 text-zinc-50 backdrop-blur-md"
+            className="absolute hidden group-hover:flex h-5 w-5 items-center justify-center rounded-full bg-zinc-800/60 text-zinc-50 backdrop-blur-md transition-opacity duration-200"
           >
             <XIcon size={12} strokeWidth={2} />
           </button>

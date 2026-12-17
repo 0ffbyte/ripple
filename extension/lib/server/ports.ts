@@ -34,7 +34,9 @@ function handleChat(port: Browser.runtime.Port) {
     async ({ messages }: { messages: RippleUIMessage[] }) => {
       try {
         await new Promise((resolve) => setTimeout(resolve, 200)); // a brief delay for animation smoothness
-        const { task, complexity } = await router(messages);
+        const { task, complexity, sequence } = await router(messages);
+
+        console.log(sequence);
 
         const result = await Agent.stream({
           messages: await convertToModelMessages(withSelection(messages)),

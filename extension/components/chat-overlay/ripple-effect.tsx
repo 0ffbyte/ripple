@@ -1,36 +1,28 @@
 "use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** One value for every ripple, or one per ripple: [first, second, ...] */
 type Keyframes = number | number[];
 
-/** The longest array sets the ripple count (max 8), shorter ones hold their last value */
-type Ripple = {
+interface Ripple {
   thickness?: Keyframes;
   strength?: Keyframes;
-  /** Each ripple's life in ms. The front travels its whole path in this time and the strength eases to zero at death */
   lifeTime?: Keyframes;
-  /** How far the front travels, as a fraction of the distance to the farthest corner. 1 covers the whole canvas, 0.5 stops halfway */
   radius?: Keyframes;
   aberration?: Keyframes;
   glow?: Keyframes;
   blur?: Keyframes;
-  /** Start time in ms. A number staggers ripples evenly, an array sets each start */
   delay?: Keyframes;
-  /** 0 to 1 from the left of the canvas */
   originX?: Keyframes;
-  /** 0 to 1 from the top of the canvas */
   originY?: Keyframes;
-};
+}
 
-type Props = Ripple & {
+interface Props extends Ripple {
   image?: string | ImageBitmap | null;
   autoplay?: boolean;
   fadeOut?: boolean;
   closing?: boolean;
   onDone?: () => void;
-};
+}
 
 const MAX_RIPPLES = 8;
 const CLOSE_MS = 300;
@@ -43,10 +35,10 @@ const at = (v: Keyframes, i: number) =>
 /** Applies the defaults and packs the keyframes into uniform arrays */
 function pack({
   thickness = [0.16, 0.06, 0.02, 0.01],
-  strength = [0.12, 0.8, 1.2, 1.2],
-  aberration = [0.01, 0.12, 0.12, 0.12],
-  glow = [0.2, 0.4, 0.6, 0.4],
-  blur = [0.08, 0.01, 0.01, 0.01],
+  strength = [0.16, 0.8, 1.2, 1.2],
+  aberration = [0.02, 0.12, 0.12, 0.12],
+  glow = [0.2, 0.4, 0.2, 0.12],
+  blur = [0.12, 0.01, 0.01, 0.01],
   lifeTime = [1600, 800, 1200, 1600],
   radius = [0.4, 0.4, 0.2, 0.2],
   delay = [120, 380, 380, 480],

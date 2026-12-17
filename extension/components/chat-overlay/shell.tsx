@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { unlockAudio } from "@/lib/audio";
 import Thread from "./thread";
 import Surface from "./surface";
-import Composer, { type FileAttachment } from "./chat/composer";
+import Composer, { type FileAttachment } from "../chat/composer";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import { playTraceCue } from "@/lib/audio";
 import { useModelStatus } from "@/entrypoints/popup/App";
@@ -136,7 +136,7 @@ export default function ChatOverlayShell({
         }}
       />
 
-      <Surface className="row-start-2 p-3" width={340}>
+      <Surface className="row-start-2 p-3" type="composer">
         {phase !== "loading" ? (
           <Composer
             input={input}

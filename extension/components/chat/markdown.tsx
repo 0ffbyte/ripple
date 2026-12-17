@@ -81,6 +81,12 @@ function OrderedList({ className, children, ...props }: ComponentProps<"ol">) {
   );
 }
 
+function HorizontalRule({ className, ...props }: ComponentProps<"hr">) {
+  return (
+    <hr className={`my-6 border-zinc-50/20 ${className ?? ""}`} {...props} />
+  );
+}
+
 // Keep this outside the component so it stays referentially stable
 const components = {
   code: CodeBlock,
@@ -89,6 +95,7 @@ const components = {
   p: Paragraph,
   ul: UnorderedList,
   ol: OrderedList,
+  hr: HorizontalRule,
 };
 
 export default function Markdown({

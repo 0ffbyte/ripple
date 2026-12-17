@@ -46,7 +46,7 @@ const Agent = new ToolLoopAgent({
     // Only think if the complexity is not low or if there is a file attachment
     const think = complexity !== "low" || hasFile;
     const instructions = await buildSystemPrompt(think);
-    const skills = task ? await loadSkills([task]) : [];
+    const skills = task ? (await loadSkills([task])).map((s) => s.content) : [];
     console.log("task:", task);
     console.log("complexity:", complexity);
 
@@ -66,18 +66,15 @@ const Agent = new ToolLoopAgent({
                   .filter(Boolean)
                   .join("\n"),
               },
-              complexity === "high"
-                ? {
-                    type: "text",
-                    text: `This is a high-complexity ${task} task. Let me plan the next step before acting. 
-                Also, I need to provide the user with follow-up questions they can pick from to make our conversation more engaging.
-                If It's a question about a product I really need to look up it's price online using the search_web tool.
-                Follow-up questions must be one concise and relevant to the user's main enquiry.`,
-                  }
-                : {
-                    type: "text",
-                    text: `This is a ${complexity} complexity ${task} task. Let me act immediately.`,
-                  },
+            ],
+          },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "text",
+                text: `This is a ${complexity} complexity ${task} task. I'll plan the next step before acting. `,
+              },
             ],
           },
         ]
@@ -93,9 +90,7 @@ const Agent = new ToolLoopAgent({
     return {
       ...settings,
       messages: prunedMessages,
-      instructions: [instructions, ...skills.map((s) => s.content)]
-        .filter(Boolean)
-        .join("\n\n"),
+      instructions: [instructions, ...skills].filter(Boolean).join("\n\n"),
       runtimeContext: {
         task,
         complexity,

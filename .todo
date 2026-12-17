@@ -7,6 +7,13 @@
 
 [ ] finish popup control center ...
 
+[ ] better skills and task inference by router ...
+
+observations:
+
+- removing skill injection made agentic steps much smoother with reduced ui lag
+- skills must become short task recipes
+
 [x] onboarding
 
 - done tab reload on install

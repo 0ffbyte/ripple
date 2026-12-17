@@ -7,7 +7,7 @@ import type {
   PlayGameTool,
   ToolName,
 } from "@/lib/ai/agent/tools";
-import RippleSkip from "@/components/ripple-skip";
+import RippleSkip from "@/components/chat/ripple-skip";
 
 type WidgetProps = {
   part: ToolUIPart | DynamicToolUIPart;

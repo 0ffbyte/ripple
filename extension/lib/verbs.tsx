@@ -62,28 +62,8 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Looked at it from your side",
     "Worked out if it's worth it",
   ],
-  summarise: [
-    "Skimmed this",
-    "Boiled it down",
-    "Pulled out the gist",
-    "Read through it quickly",
-    "Distilled the key points",
-    "Cut it down to size",
-    "Found what matters most",
-    "Trimmed it to the essentials",
-  ],
-  compare: [
-    "Weighed both sides",
-    "Set them side by side",
-    "Held them up against each other",
-    "Looked at the tradeoffs",
-    "Lined up the differences",
-    "Checked where they overlap",
-    "Measured one against the other",
-    "Sorted out what sets them apart",
-  ],
   chat: [
-    "Thought briefly",
+    "Skimmed this",
     "Took a moment",
     "Paused for a beat",
     "Gave it a quick think",
@@ -92,7 +72,7 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Considered it for a second",
     "Took a breath first",
   ],
-  rewrite: [
+  "write-article": [
     "Drafted this",
     "Found the right words",
     "Shaped the wording",

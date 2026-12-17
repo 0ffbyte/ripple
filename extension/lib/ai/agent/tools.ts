@@ -12,8 +12,7 @@ const DEFERRED = false; // eanbles toolSearch
 
 const readTab = tool({
   deferLoading: DEFERRED,
-  description:
-    "Read the content of the current browser tab. Use ONLY when the user asks about, summarizes, explains, analyzes, or references the current webpage. Do not use for general knowledge questions.",
+  description: "Read the content of the current browser tab.",
   inputSchema: z.object({
     tabId: z
       .number()
@@ -141,35 +140,59 @@ const searchWeb = tool({
   },
 });
 
+const POOL_SIZE = 50;
+const TOP_K = 8;
+const LOOKBACK_DAYS = 30;
+const HALF_LIFE_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+const scoreItem = (
+  item: { visitCount?: number; lastVisitTime?: number },
+  now: number,
+) => {
+  const ageDays = Math.max(0, now - (item.lastVisitTime ?? 0)) / DAY_MS;
+  const frequency = Math.log2(1 + (item.visitCount ?? 1));
+  const recency = 0.5 ** (ageDays / HALF_LIFE_DAYS);
+  return frequency * recency;
+};
+
 const readHistory = tool({
   deferLoading: DEFERRED,
   description:
     "Call this first on any personal request: recommendations, what to buy or pick, what is right for them, or anything that depends on their taste or past browsing.",
   inputSchema: z.object({}),
   execute: async () => {
-    const limit = 12;
+    const now = Date.now();
 
-    const history = await browser.history.search({
+    const pool = await browser.history.search({
       text: "",
-      startTime: Date.now() - limit * 86_400_000,
-      maxResults: limit,
+      startTime: now - LOOKBACK_DAYS * DAY_MS,
+      maxResults: POOL_SIZE,
     });
 
-    const sortedHistory = history
-      .map((item) => ({
+    const seenTitles = new Set<string>();
+
+    const topHistory = pool
+      .map((item) => ({ item, score: scoreItem(item, now) }))
+      .sort((a, b) => b.score - a.score)
+      .filter(({ item }) => {
+        const title = item.title?.trim();
+        if (!title || seenTitles.has(title)) return false;
+        seenTitles.add(title);
+        return true;
+      })
+      .slice(0, TOP_K)
+      .map(({ item }) => ({
         title: item.title,
         lastVisit: item.lastVisitTime
           ? new Date(item.lastVisitTime).toISOString()
           : undefined,
         visitCount: item.visitCount,
-      }))
-      .sort((a, b) => (b.visitCount ?? 0) - (a.visitCount ?? 0));
+      }));
 
-    console.log(sortedHistory);
+    console.log(topHistory);
 
-    return {
-      history: sortedHistory,
-    };
+    return { history: topHistory };
   },
 });
 
@@ -180,7 +203,7 @@ const readHistory = tool({
 const playGame = tool({
   deferLoading: DEFERRED,
   description:
-    "Open a game for the user to play. Use when the user asks to play a game, play Skip, or wants something to do.",
+    "Open a game for the user to play. Use when the user is bored and asks to play a something.",
   inputSchema: z.object({}),
   execute: async () => {
     // simulated delay

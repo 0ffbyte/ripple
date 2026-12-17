@@ -48,24 +48,45 @@ export default defineContentScript({
       },
     });
 
-    const toggleChatUI = () => (UI.mounted ? UI.remove() : UI.mount());
+    const closeChatUI = () => {
+      if (!UI.mounted) return;
+      root?.render(
+        createElement(ChatOverlay, {
+          screenshot,
+          selection,
+          closing: true,
+          onClosed: () => {
+            if (UI.mounted) UI.remove();
+          },
+        }),
+      );
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !UI.mounted) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeChatUI();
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    ctx.onInvalidated(() =>
+      window.removeEventListener("keydown", onKeyDown, true),
+    );
 
     browser.runtime.onMessage.addListener(async (message) => {
+      if (message?.type === "dismiss-chat") {
+        closeChatUI();
+        return;
+      }
+
       if (message?.type === "toggle-chat") {
         if (UI.mounted) {
-          root?.render(
-            createElement(ChatOverlay, {
-              screenshot,
-              selection,
-              closing: true,
-              onClosed: () => {
-                if (UI.mounted) UI.remove();
-              },
-            }),
-          );
+          closeChatUI();
           return;
         }
         try {
+          // capture a tab screenshot for chat overlay
           const { dataUrl } = await browser.runtime.sendMessage({
             type: "CAPTURE",
             quality: 22,
@@ -78,7 +99,7 @@ export default defineContentScript({
           screenshot = null;
           selection = "";
         }
-        toggleChatUI();
+        UI.mount();
       }
     });
   },

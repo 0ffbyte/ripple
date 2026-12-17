@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import Messages from "./chat/messages";
+import Messages from "../chat/messages";
 import type { ChatStatus } from "ai";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import Surface from "./surface";
@@ -29,26 +29,11 @@ export default function Thread({
 
   return (
     <Surface
-      isStatic={false}
+      type="thread"
       className={cn(
         "select-none group",
         collapsed ? "self-end" : "h-full min-h-0 w-135",
       )}
-      initial={{ opacity: 0, y: -128, scaleY: 0.2, filter: "blur(12px)" }}
-      animate={{ opacity: 1, y: 0, scaleY: 1, filter: "blur(0px)" }}
-      transition={{
-        type: "spring",
-        stiffness: 240,
-        damping: 24,
-        filter: {
-          duration: 0.6,
-        },
-        width: {
-          type: "spring",
-          stiffness: 300,
-          damping: 16,
-        },
-      }}
     >
       {collapsed ? (
         <motion.p
