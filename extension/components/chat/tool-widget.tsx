@@ -2,11 +2,7 @@ import type { ComponentType } from "react";
 import { motion } from "motion/react";
 import { cn } from "cn";
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
-import type {
-  GetWeatherTool,
-  PlayGameTool,
-  ToolName,
-} from "@/lib/ai/agent/tools";
+import type { ToolName, Tools } from "@/lib/ai/agent/tools";
 import RippleSkip from "@/components/chat/ripple-skip";
 
 type WidgetProps = {
@@ -43,7 +39,7 @@ export default function ToolWidget({ part }: WidgetProps) {
 }
 
 function GameWidget({ part }: WidgetProps) {
-  const data = part.output as PlayGameTool["output"] | undefined;
+  const data = part.output as Tools["play_game"]["output"] | undefined;
 
   if (!data || typeof data !== "object") {
     return <p className="text-sm text-zinc-50/60">Game unavailable.</p>;
@@ -63,7 +59,7 @@ function GameWidget({ part }: WidgetProps) {
 }
 
 function WeatherWidget({ part }: WidgetProps) {
-  const data = part.output as GetWeatherTool["output"] | undefined;
+  const data = part.output as Tools["get_weather"]["output"] | undefined;
 
   if (!data || typeof data !== "object" || !("city" in data)) {
     return <p className="text-sm text-zinc-50/60">Weather unavailable.</p>;

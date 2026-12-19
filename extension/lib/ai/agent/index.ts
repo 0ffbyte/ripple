@@ -1,55 +1,54 @@
-import {
-  hasToolCall,
-  isStepCount,
-  pruneMessages,
-  ToolLoopAgent,
-  type ModelMessage,
-} from "ai";
+import { isStepCount, pruneMessages, ToolLoopAgent } from "ai";
 import { z } from "zod";
-import { getActiveTab } from "@/lib/browser/tabs";
 import { getAgentModel } from "../model";
 import { toolRegistry } from "./tools";
 import { loadSkills } from "../skills/registry";
+import type { ModelMessage } from "ai";
 import buildSystemPrompt from "./system";
-import { COMPLEXITY, TASKS, type Complexity, type Task } from "./router";
+import {
+  COMPLEXITY,
+  getAvailableTools,
+  TASK_NAMES,
+  type Complexity,
+  type Task,
+} from "./router";
+import { getActiveTab } from "@/lib/browser/tabs";
 
 type RuntimeContext = {
   task: Task;
   complexity: Complexity;
   think: boolean;
   hasFile: boolean;
+  skills: string[];
 };
 
 const Agent = new ToolLoopAgent({
   model: getAgentModel(),
   tools: toolRegistry,
-  stopWhen: [isStepCount(8)],
-  temperature: 1,
+  stopWhen: [isStepCount(10)],
+  temperature: 0.94,
   topP: 0.95,
   topK: 64,
   callOptionsSchema: z.object({
-    task: z.enum(TASKS).nullable(),
+    task: z.enum(TASK_NAMES).nullable(),
     complexity: z.enum(COMPLEXITY).nullable(),
+    hasFile: z.boolean(),
   }),
   prepareCall: async ({ options, ...settings }) => {
     const task = options.task;
     const complexity = options.complexity;
+    const hasFile = options.hasFile;
 
-    // Check if the last user message has a file attachment
-    const lastUser = [...(settings.messages ?? [])]
-      .reverse()
-      .find((message) => message.role === "user");
-    const hasFile =
-      Array.isArray(lastUser?.content) &&
-      lastUser.content.some((part) => part.type === "file");
+    // Tool narrowing
+    const availableTools = getAvailableTools(task);
+    console.log("availableTools:", Object.keys(availableTools));
 
-    // Only think if the complexity is not low or if there is a file attachment
+    // Dynamic thinking
     const think = complexity !== "low" || hasFile;
     const instructions = await buildSystemPrompt(think);
     const skills = task ? (await loadSkills([task])).map((s) => s.content) : [];
-    console.log("task:", task);
-    console.log("complexity:", complexity);
 
+    // Contextual messages
     const activeTab = await getActiveTab();
     const prependMessages: ModelMessage[] = activeTab
       ? [
@@ -59,59 +58,48 @@ const Agent = new ToolLoopAgent({
               {
                 type: "text",
                 text: [
-                  hasFile
-                    ? "I have provided an image attachment. Analyze it thoroughly."
-                    : `I am currently on the following tab: ${activeTab.title} (${activeTab.url})`,
+                  `I am currently on the following tab: ${activeTab.title} (${activeTab.url}).`,
                 ]
                   .filter(Boolean)
                   .join("\n"),
               },
             ],
           },
-          {
-            role: "assistant",
-            content: [
-              {
-                type: "text",
-                text: `This is a ${complexity} complexity ${task} task. I'll plan the next step before acting. `,
-              },
-            ],
-          },
         ]
       : [];
 
+    console.log("prependMessages:", prependMessages);
+
+    // Message pruning
+    const MESSAGES_TO_KEEP = hasFile || task === "buy-decision" ? 2 : 8;
     const prunedMessages = pruneMessages({
-      messages: [...prependMessages, ...(settings.messages ?? []).slice(-8)],
+      messages: [...(settings.messages ?? []).slice(-MESSAGES_TO_KEEP)],
       reasoning: "all",
-      toolCalls: "before-last-2-messages",
+      toolCalls: "before-last-1-messages",
       emptyMessages: "remove",
     });
 
     return {
       ...settings,
-      messages: prunedMessages,
+      messages: [...prependMessages, ...prunedMessages],
       instructions: [instructions, ...skills].filter(Boolean).join("\n\n"),
+      tools: availableTools,
       runtimeContext: {
         task,
         complexity,
         think,
         hasFile,
+        skills,
       },
     };
   },
-  prepareStep: async ({ messages, stepNumber, runtimeContext }) => {
-    const { complexity } = runtimeContext as RuntimeContext;
-
-    // cleanup reasoning tokens on long agentic steps
-    if (stepNumber >= 2 && complexity !== "low") {
-      console.log("cleaned up reasoning tokens for step", stepNumber);
+  prepareStep: async ({ stepNumber, runtimeContext }) => {
+    const { skills } = runtimeContext as RuntimeContext;
+    if (stepNumber >= 1) {
       return {
-        messages: pruneMessages({
-          messages,
-          reasoning: "all",
-          toolCalls: "none",
-          emptyMessages: "remove",
-        }),
+        instructions: [await buildSystemPrompt(false), ...skills]
+          .filter(Boolean)
+          .join("\n\n"),
       };
     }
 

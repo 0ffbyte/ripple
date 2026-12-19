@@ -77,6 +77,10 @@ MVP pricing depends on features.
 
 ---
 
+Small models don't have spare capacity for instructions. Every line competes for the same attention, so one extra line shifts which instruction wins, and the winner is often the most recent or most vivid one.
+
+---
+
 DEC 11
 
 1. woke up slightly tired

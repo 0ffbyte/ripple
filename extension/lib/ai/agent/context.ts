@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getActiveTab } from "@/lib/browser/tabs";
 import type { RippleUIMessage } from "./types";
 
-function lastUserMessage(messages: RippleUIMessage[]) {
+export function lastUserMessage(messages: RippleUIMessage[]) {
   return [...messages].reverse().find((message) => message.role === "user");
 }
 

@@ -9,6 +9,7 @@ import Composer, { type FileAttachment } from "../chat/composer";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import { playTraceCue } from "@/lib/audio";
 import { useModelStatus } from "@/entrypoints/popup/App";
+import SetupScreen from "./setup-screen";
 
 export default function ChatOverlayShell({
   selection,
@@ -136,8 +137,8 @@ export default function ChatOverlayShell({
         }}
       />
 
-      <Surface className="row-start-2 p-3" type="composer">
-        {phase !== "loading" ? (
+      {phase !== "loading" ? (
+        <Surface className="row-start-2" animation="waterdrop">
           <Composer
             input={input}
             setInput={setInput}
@@ -148,13 +149,10 @@ export default function ChatOverlayShell({
             attachment={attachment}
             setAttachment={setAttachment}
           />
-        ) : (
-          <div className="text-zinc-50/90 pointer-events-none flex flex-col gap-2 items-center justify-start p-2">
-            <p className="text-sm">Ripple is warming up...</p>
-            <progress value={progress} max={100} className="w-full" />
-          </div>
-        )}
-      </Surface>
+        </Surface>
+      ) : (
+        <SetupScreen progress={progress} />
+      )}
     </motion.div>
   );
 }

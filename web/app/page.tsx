@@ -1,75 +1,82 @@
 "use client";
-import RippleSkip from "@/components/ripple-skip";
+import Surface from "@/components/chat-overlay/surface";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "cn";
-import { motion } from "motion/react";
-import { Fragment } from "react";
+import { useEffect, useState } from "react";
+
+const PHRASES = [
+  "Getting Ripple ready",
+  "This is a one-time setup",
+  "Browser must stay open",
+];
+
+const PHRASE_MS = 2800;
 
 export default function Home() {
   return (
-    <div className="flex flex-col bg-zinc-600 h-screen flex-1 items-center justify-center font-sans">
-      <div className="w-160">
-        <RippleSkip />
-      </div>
+    <div className="flex flex-col bg-zinc-50 h-screen flex-1 items-center justify-center font-sans">
+      <SetupScreen progress={72} />
     </div>
   );
 }
 
-const RipplingText = ({
-  text,
-  className,
-  cycle = 1,
-}: {
-  text: string;
-  className?: string;
-  cycle?: number;
-}) => {
-  const words = text.split(" ");
+const SetupScreen = ({ progress }: { progress: number }) => {
+  const [phraseIndex, setPhraseIndex] = useState(0);
 
-  // Keep the total wave length reasonable for long strings
-  const stagger = Math.min(0.04, 0.8 / Math.max(text.length, 1));
-
-  let index = 0;
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setPhraseIndex((current) => (current + 1) % PHRASES.length);
+    }, PHRASE_MS);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
-    <p className={cn(className)} aria-label={text}>
-      {words.map((word, w) => (
-        <Fragment key={w}>
-          {/* nowrap per word so lines only break between words */}
-          <span aria-hidden className="inline-block whitespace-nowrap">
-            {word.split("").map((char) => {
-              const i = index++;
-              return (
-                <motion.span
-                  key={i}
-                  className="inline-block will-change-transform"
-                  initial={false}
-                  animate={{
-                    y: [0, -4, 0, 0],
-                    rotate: [0, -8, 0, 0],
-                    opacity: [1, 0.5, 1, 1],
-                    filter: [
-                      "blur(0px)",
-                      "blur(1px)",
-                      "blur(0px)",
-                      "blur(0px)",
-                    ],
-                  }}
-                  transition={{
-                    duration: cycle,
-                    times: [0, 0.12, 0.28, 1], // motion in the first ~28%, rest after
-                    ease: "easeInOut",
-                    repeat: Infinity,
-                    delay: i * stagger,
-                  }}
-                >
-                  {char}
-                </motion.span>
-              );
-            })}
-          </span>
-          {w < words.length - 1 && " "}
-        </Fragment>
-      ))}
-    </p>
+    <Surface
+      animation="slide-down"
+      className="p-6 w-100 flex flex-col gap-2 font-medium"
+    >
+      <div className="flex flex-col gap-1">
+        <div className="w-full flex justify-between">
+          <div className="relative overflow-hidden">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={PHRASES[phraseIndex]}
+                initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
+                transition={{ duration: 0.35, ease: "easeOut" }}
+              >
+                {PHRASES[phraseIndex]}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+          <p className="text-2xl font-medium">{progress}%</p>
+        </div>
+      </div>
+
+      <div className="flex w-full items-center justify-between">
+        {Array.from({ length: 32 }, (_, i) => {
+          const isActive = i < Math.round((progress / 100) * 32);
+          return (
+            <motion.div
+              key={i}
+              animate={{
+                opacity: isActive ? [0.4, 0.4, 1] : 1,
+              }}
+              transition={{
+                duration: isActive ? 0.24 : 0,
+                delay: i * 0.05,
+                repeat: Infinity,
+                repeatType: "loop",
+              }}
+              className={cn(
+                "w-1.5 h-3.5 rounded-full transition-all duration-200",
+                isActive ? "bg-[#00E5BF]" : "bg-zinc-50/20 h-1.5",
+              )}
+            />
+          );
+        })}
+      </div>
+    </Surface>
   );
 };

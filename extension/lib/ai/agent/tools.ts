@@ -1,8 +1,9 @@
-import { tool, type InferUITool } from "ai";
+import { tool, type InferUITools } from "ai";
 import { z } from "zod";
 import { extractTabContent } from "@/lib/browser/extract";
 import { addTabToAgentGroup, resolveTab, waitForTab } from "@/lib/browser/tabs";
 import { getLocationContext } from "./system";
+import { compact } from "@/lib/text";
 
 const DEFERRED = false; // eanbles toolSearch
 
@@ -27,15 +28,17 @@ const readTab = tool({
 
       yield { title: tab.title };
 
-      const content = await extractTabContent(tab.tabId);
-      const { favIconUrl } = await browser.tabs.get(tab.tabId);
+      const content = await extractTabContent(tab.tabId, 8000);
+      const compactedText = compact(content.text, {
+        maxChars: 2500,
+        maxRegions: 3,
+        bias: 0.7,
+        marker: "\n...\n",
+      });
 
       yield {
-        tabId: tab.tabId,
         title: content.title,
-        url: content.url,
-        icon: favIconUrl,
-        text: content.text,
+        text: compactedText,
       };
 
       return;
@@ -92,7 +95,7 @@ const searchWeb = tool({
       .string()
       .min(1)
       .describe(
-        "The Google search query.Compose a detailed question to search for. E.g. 'What is the weather in Tokyo?'",
+        "The Google search query. Compose a detailed and complete question that covers everything the user wants to know to search for. E.g. 'What is the weather in Tokyo?'",
       ),
   }),
   execute: async ({ query }) => {
@@ -118,14 +121,23 @@ const searchWeb = tool({
       await waitForTab(tabId, "AI overview");
 
       // Extract
-      const result = await extractTabContent(tabId);
+      const result = await extractTabContent(tabId, 8000);
 
       if (!result.text)
         return { error: "Could not extract Google search results." };
 
+      const compactedText = compact(result.text, {
+        maxChars: 2500,
+        maxRegions: 2,
+        bias: 0.8,
+        marker: "\n...\n",
+      });
+
+      console.log("compactedText:", compactedText);
+
       return {
         query,
-        result,
+        result: compactedText,
       };
     } catch (error) {
       console.error("webSearch failed:", error);
@@ -203,7 +215,7 @@ const readHistory = tool({
 const playGame = tool({
   deferLoading: DEFERRED,
   description:
-    "Open a game for the user to play. Use when the user is bored and asks to play a something.",
+    "Open a game for the user to play. Use when the user is bored or asks to play a game.",
   inputSchema: z.object({}),
   execute: async () => {
     // simulated delay
@@ -260,11 +272,5 @@ export const toolRegistry = {
   play_game: playGame,
 };
 
-export type ToolName = keyof typeof toolRegistry;
-
-export type SearchWebTool = InferUITool<typeof searchWeb>;
-export type ReadTabTool = InferUITool<typeof readTab>;
-export type ReadHistoryTool = InferUITool<typeof readHistory>;
-export type GetWeatherTool = InferUITool<typeof getWeather>;
-export type ListTabsTool = InferUITool<typeof listTabs>;
-export type PlayGameTool = InferUITool<typeof playGame>;
+export type Tools = InferUITools<typeof toolRegistry>;
+export type ToolName = keyof Tools;

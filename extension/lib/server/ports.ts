@@ -34,14 +34,16 @@ function handleChat(port: Browser.runtime.Port) {
     async ({ messages }: { messages: RippleUIMessage[] }) => {
       try {
         await new Promise((resolve) => setTimeout(resolve, 200)); // a brief delay for animation smoothness
-        const { task, complexity, sequence } = await router(messages);
-
-        console.log(sequence);
+        const { task, complexity } = await router(messages);
+        const hasFile =
+          messages
+            .findLast((m) => m.role === "user")
+            ?.parts.some((p) => p.type === "file") ?? false;
 
         const result = await Agent.stream({
           messages: await convertToModelMessages(withSelection(messages)),
           abortSignal: ac.signal,
-          options: { task, complexity },
+          options: { task, complexity, hasFile },
         });
 
         for await (const chunk of toUIMessageStream({

@@ -10,12 +10,7 @@ import {
   type UIMessage,
 } from "ai";
 import { cn } from "cn";
-import type {
-  ListTabsTool,
-  ReadHistoryTool,
-  ReadTabTool,
-  SearchWebTool,
-} from "@/lib/ai/agent/tools";
+import type { Tools } from "@/lib/ai/agent/tools";
 import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
 import type { Complexity, Task } from "@/lib/ai/agent/router";
@@ -30,9 +25,9 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
 };
 
 const COMPLEXITY_METER = {
-  low: "bg-teal-400",
-  medium: "bg-yellow-400",
-  high: "bg-rose-400",
+  low: "bg-[#00E5BF]",
+  medium: "bg-[#C7E500]",
+  high: "bg-[#E50060]",
 } as const satisfies Record<Complexity, string>;
 
 const COMPLEXITY_LEVELS = Object.keys(COMPLEXITY_METER) as Complexity[];
@@ -230,8 +225,9 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
 
   switch (name) {
     case "search_web": {
-      const query = (part.input as Partial<SearchWebTool["input"]> | undefined)
-        ?.query;
+      const query = (
+        part.input as Partial<Tools["search_web"]["input"]> | undefined
+      )?.query;
 
       const verb =
         status === "done"
@@ -269,11 +265,11 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
     }
 
     case "list_tabs": {
-      const count = (part.output as ListTabsTool["output"] | undefined)?.tabs
-        ?.length;
+      const count = (part.output as Tools["list_tabs"]["output"] | undefined)
+        ?.tabs?.length;
 
       const icons = (
-        part.output as ListTabsTool["output"] | undefined
+        part.output as Tools["list_tabs"]["output"] | undefined
       )?.tabs.map((t) => (t as { icon?: string }).icon);
 
       const verb =
@@ -313,10 +309,10 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
 
     case "read_history": {
       const query = (
-        part.input as Partial<ReadHistoryTool["input"]> | undefined
+        part.input as Partial<Tools["read_history"]["input"]> | undefined
       )?.query;
       const output = part.output as
-        | Partial<ReadHistoryTool["output"]>
+        | Partial<Tools["read_history"]["output"]>
         | undefined;
       const count = output?.history ? output.history.length : undefined;
 
@@ -347,7 +343,7 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
 
     case "read_tab": {
       const tabTitle = (
-        part.output as Partial<ReadTabTool["output"]> | undefined
+        part.output as Partial<Tools["read_tab"]["output"]> | undefined
       )?.title;
 
       const verb =

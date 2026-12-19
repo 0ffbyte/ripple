@@ -1,8 +1,9 @@
+import { compact } from "../text";
+
 interface TabContent {
   title: string;
   url: string;
   text: string;
-  images: string[];
 }
 
 export async function extractTabContent(
@@ -95,7 +96,6 @@ export async function extractTabContent(
       clone.querySelectorAll(noise.join(",")).forEach((el) => el.remove());
 
       // 4. Extract text. A clone is detached, so innerText is unreliable
-      //    (it ignores CSS/layout), so use textContent with block-level breaks.
       const blockTags =
         /^(P|DIV|LI|H[1-6]|TR|BR|SECTION|ARTICLE|BLOCKQUOTE|PRE)$/;
       clone.querySelectorAll("*").forEach((el) => {
@@ -103,6 +103,7 @@ export async function extractTabContent(
       });
       const raw = clone.textContent ?? "";
 
+      // 5. Perform cleanup on the text
       const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>()\[\]"']+/gi;
       const text = raw
         .replace(/[ \t\u00a0\u200b]+/g, " ")
@@ -122,7 +123,6 @@ export async function extractTabContent(
         title: document.title,
         url: location.href,
         text,
-        images: [],
       };
     },
   });

@@ -9,4 +9,4 @@ Run every step in order. Do not write the final answer until the step 3.
 
 1. Study the image: subject, readable text, logos, colors, setting, condition, notable details.
 2. call search_web once If the image alone cannot answer the question (price, identity of an object, landmark, artwork, plant or part, meaning of text or a symbol). Build the query from the strongest readable clue, such as a brand, model number, or visible text. Never search with vague words like "shoe".
-3. Write the final answer using the layout below.
+3. response: write the final answer.

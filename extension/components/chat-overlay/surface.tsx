@@ -10,11 +10,11 @@ import { cn } from "cn";
 interface SurfaceProps extends HTMLMotionProps<"div"> {
   children?: React.ReactNode;
   className?: string;
-  type?: "composer" | "thread";
+  animation?: "waterdrop" | "slide-down";
 }
 
 const HIGHLIGHT =
-  "inset 0 0 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.36)";
+  "inset 0 0px 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.36)";
 
 const MIN_COMPOSER_WIDTH = 64;
 const COMPOSER_WIDTH = 340;
@@ -22,7 +22,7 @@ const COMPOSER_WIDTH = 340;
 export default function Surface({
   children,
   className,
-  type = "composer",
+  animation = "waterdrop",
   ...props
 }: SurfaceProps) {
   const highlight = useMotionValue(1);
@@ -52,24 +52,24 @@ export default function Surface({
         opacity: 0,
         filter: "blur(16px)",
         backgroundColor: "#27272A",
-        y: type === "composer" ? 420 : -128,
-        width: type === "composer" ? MIN_COMPOSER_WIDTH : undefined,
-        scale: type === "composer" ? 0.4 : undefined,
-        scaleY: type === "thread" ? 0.2 : undefined,
+        y: animation === "waterdrop" ? 420 : -128,
+        width: animation === "waterdrop" ? MIN_COMPOSER_WIDTH : undefined,
+        scale: animation === "waterdrop" ? 0.4 : undefined,
+        scaleY: animation === "slide-down" ? 0.2 : undefined,
       }}
       animate={{
         opacity: 1,
         filter: "blur(0px)",
         backgroundColor: "#27272A80",
         y: 0,
-        width: type === "composer" ? COMPOSER_WIDTH : undefined,
-        scale: type === "composer" ? 1 : undefined,
-        scaleY: type === "thread" ? 1 : undefined,
+        width: animation === "waterdrop" ? COMPOSER_WIDTH : undefined,
+        scale: animation === "waterdrop" ? 1 : undefined,
+        scaleY: animation === "slide-down" ? 1 : undefined,
       }}
       transition={{
         type: "spring",
-        stiffness: type === "composer" ? 300 : 220,
-        damping: type === "composer" ? 12 : 24,
+        stiffness: animation === "waterdrop" ? 300 : 220,
+        damping: animation === "waterdrop" ? 12 : 24,
         mass: 1.2,
         filter: {
           duration: 0.4,

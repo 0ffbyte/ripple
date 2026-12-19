@@ -29,7 +29,7 @@ export default function Thread({
 
   return (
     <Surface
-      type="thread"
+      animation="slide-down"
       className={cn(
         "select-none group",
         collapsed ? "self-end" : "h-full min-h-0 w-135",

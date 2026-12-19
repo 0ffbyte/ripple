@@ -59,7 +59,7 @@ export default function Composer({
   }
 
   return (
-    <div className="flex w-full flex-col gap-2">
+    <div className="flex w-full flex-col gap-2 p-3">
       <input
         ref={fileRef}
         type="file"
@@ -122,7 +122,6 @@ export default function Composer({
               (canSend || busy) && "bg-zinc-900/20",
             )}
             onClick={handleSend}
-            disabled={!canSend}
           >
             {status === "streaming" ? (
               <SquareIcon
@@ -192,6 +191,10 @@ const PromptInput = ({
           setInput(value.charAt(0).toUpperCase() + value.slice(1));
         }}
         onKeyDown={(e) => {
+          if (e.key === " " && input.trim().length === 0) {
+            e.preventDefault();
+            return;
+          }
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             handleSend();
