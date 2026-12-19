@@ -26,9 +26,8 @@ const Agent = new ToolLoopAgent({
   model: getAgentModel(),
   tools: toolRegistry,
   stopWhen: [isStepCount(10)],
-  temperature: 0.94,
+  temperature: 1,
   topP: 0.95,
-  topK: 64,
   callOptionsSchema: z.object({
     task: z.enum(TASK_NAMES).nullable(),
     complexity: z.enum(COMPLEXITY).nullable(),
@@ -39,9 +38,11 @@ const Agent = new ToolLoopAgent({
     const complexity = options.complexity;
     const hasFile = options.hasFile;
 
+    console.log("task:", task);
+    console.log("complexity:", complexity);
+
     // Tool narrowing
     const availableTools = getAvailableTools(task);
-    console.log("availableTools:", Object.keys(availableTools));
 
     // Dynamic thinking
     const think = complexity !== "low" || hasFile;
@@ -67,8 +68,6 @@ const Agent = new ToolLoopAgent({
           },
         ]
       : [];
-
-    console.log("prependMessages:", prependMessages);
 
     // Message pruning
     const MESSAGES_TO_KEEP = hasFile || task === "buy-decision" ? 2 : 8;

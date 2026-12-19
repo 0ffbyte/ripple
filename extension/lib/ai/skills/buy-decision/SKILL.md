@@ -8,6 +8,7 @@ description: Help the user decide whether to buy the product they are looking at
 Run every step in order. Do not write the final answer until step 3.
 
 1. read_tab: get the product name, price, and specs.
-2. read_history: get the user's taste, past interest, and typical budget.
+2. read_memory: get the user's taste, past interest, and typical budget.
 3. search_web: look up the price if the page does not show one. Always search for deals or cheaper alternatives, even if the price is known.
-4. response: start with your final verdict and provide more details later.
+
+write the answer by starting with your final verdict and provide more details later.

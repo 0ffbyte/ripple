@@ -127,13 +127,11 @@ const searchWeb = tool({
         return { error: "Could not extract Google search results." };
 
       const compactedText = compact(result.text, {
-        maxChars: 2500,
+        maxChars: 2000,
         maxRegions: 2,
         bias: 0.8,
         marker: "\n...\n",
       });
-
-      console.log("compactedText:", compactedText);
 
       return {
         query,
@@ -168,7 +166,7 @@ const scoreItem = (
   return frequency * recency;
 };
 
-const readHistory = tool({
+const readMemory = tool({
   deferLoading: DEFERRED,
   description:
     "Call this first on any personal request: recommendations, what to buy or pick, what is right for them, or anything that depends on their taste or past browsing.",
@@ -267,7 +265,7 @@ export const toolRegistry = {
   read_tab: readTab,
   list_tabs: listTabs,
   search_web: searchWeb,
-  read_history: readHistory,
+  read_memory: readMemory,
   get_weather: getWeather,
   play_game: playGame,
 };

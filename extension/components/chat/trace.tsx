@@ -307,12 +307,12 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
       );
     }
 
-    case "read_history": {
+    case "read_memory": {
       const query = (
-        part.input as Partial<Tools["read_history"]["input"]> | undefined
+        part.input as Partial<Tools["read_memory"]["input"]> | undefined
       )?.query;
       const output = part.output as
-        | Partial<Tools["read_history"]["output"]>
+        | Partial<Tools["read_memory"]["output"]>
         | undefined;
       const count = output?.history ? output.history.length : undefined;
 
@@ -329,7 +329,7 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
           {count != null ? (
             <span className="text-zinc-50/90">{count} memories</span>
           ) : (
-            "history and bookmarks"
+            "memory"
           )}
           {query && (
             <>

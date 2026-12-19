@@ -14,7 +14,7 @@ export const TASKS = {
     requires: ["read_tab", "search_web"],
   },
   "buy-decision": {
-    requires: ["read_tab", "read_history", "search_web"],
+    requires: ["read_tab", "read_memory", "search_web"],
   },
   chat: {
     requires: [], // all tools are available
@@ -77,7 +77,6 @@ export default async function router(
       prompt,
     });
 
-    //console.log("router prompt", prompt);
     const { task, complexity } = parseLabels(raw);
     return { task, complexity };
   } catch (error) {
