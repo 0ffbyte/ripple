@@ -26,7 +26,7 @@ const Agent = new ToolLoopAgent({
   model: getAgentModel(),
   tools: toolRegistry,
   stopWhen: [isStepCount(10)],
-  temperature: 1,
+  temperature: 0.9,
   topP: 0.95,
   callOptionsSchema: z.object({
     task: z.enum(TASK_NAMES).nullable(),
@@ -49,7 +49,7 @@ const Agent = new ToolLoopAgent({
     const instructions = await buildSystemPrompt(think);
     const skills = task ? (await loadSkills([task])).map((s) => s.content) : [];
 
-    // Contextual messages
+    // Few shot prefill
     const activeTab = await getActiveTab();
     const prependMessages: ModelMessage[] = activeTab
       ? [
@@ -93,8 +93,10 @@ const Agent = new ToolLoopAgent({
     };
   },
   prepareStep: async ({ stepNumber, runtimeContext }) => {
-    const { skills } = runtimeContext as RuntimeContext;
-    if (stepNumber >= 1) {
+    const { skills, complexity } = runtimeContext as RuntimeContext;
+
+    // Limit thinking for medium complexity tasks
+    if (complexity === "medium" && stepNumber >= 1) {
       return {
         instructions: [await buildSystemPrompt(false), ...skills]
           .filter(Boolean)

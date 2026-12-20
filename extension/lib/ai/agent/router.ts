@@ -29,15 +29,20 @@ export const COMPLEXITY = ["low", "medium", "high"] as const;
 export type Complexity = (typeof COMPLEXITY)[number];
 
 const INSTRUCTIONS = `
-Classify the user's last message from a conversation. Reply with exactly one line and nothing else.
-Task must be one of: ${TASK_NAMES.join(", ")}.
-Complexity must be one of:
-- low: simple requests like "what is the weather?" or a greeting like "hello" or "sup?"
-- medium: requests that require some thinking like "what is the best way to learn a new language?" or "summarise this article"
-- high: requests that require a lot of thinking like philosophical questions or for financial or medical advice like "whats the meaning of life?" or "how do I invest in the stock market?"
+Classify the user's last message. Use earlier messages only to understand it.
+Reply with exactly one line in this format and nothing else:
+task: <task>, complexity: <level>
+
+Task: one of ${TASK_NAMES.join(", ")}.
+
+Complexity: one of low, medium, high.
+- low: a greeting, small talk, or a quick fact lookup. Example: "hello", "what is the weather?"
+- medium: needs an explanation, summary, comparison, or a few steps. Example: "summarise this article", "best way to learn a new language?"
+- high: needs deep or multi-step reasoning, or advice where a mistake is costly (medical, legal, financial or philosophical). Example: "whats the meaning of life?", "how do I invest in the stock market?"
 If unsure between two levels, pick the higher one.
-Respond in this manner:
-task: <task>, complexity: <low|medium|high>`;
+
+Example output:
+task: ${TASK_NAMES[0]}, complexity: low`;
 
 const TASK_PATTERN = new RegExp(`\\btask:\\s*(${TASK_NAMES.join("|")})\\b`);
 const COMPLEXITY_PATTERN = new RegExp(

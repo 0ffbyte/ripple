@@ -2,12 +2,14 @@
 
 - web mcp
 - voice
+- long horizon memory with dynamic cut off
 
 ## Tickets v1.0:
 
 [ ] finish popup control center ...
 
-[ ] better skills and task inference by router ...
+[x] setup screen for onboarding
+[x] better skills and task inference by router
 
 observations:
 
@@ -76,6 +78,10 @@ MVP pricing depends on features.
 **The result:** products earning passively while paid projects bring in steady revenue.
 
 ---
+
+router [request] => [task, complexity]
+system [static_rules, thinking_block, user_context, skills]
+messages [few_shot_prefill, request]
 
 Small models don't have spare capacity for instructions. Every line competes for the same attention, so one extra line shifts which instruction wins, and the winner is often the most recent or most vivid one.
 

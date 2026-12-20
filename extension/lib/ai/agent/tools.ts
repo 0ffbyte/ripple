@@ -2,7 +2,7 @@ import { tool, type InferUITools } from "ai";
 import { z } from "zod";
 import { extractTabContent } from "@/lib/browser/extract";
 import { addTabToAgentGroup, resolveTab, waitForTab } from "@/lib/browser/tabs";
-import { getLocationContext } from "./system";
+import { getLocationInfo } from "./system";
 import { compact } from "@/lib/text";
 
 const DEFERRED = false; // eanbles toolSearch
@@ -239,8 +239,8 @@ const getWeather = tool({
   }),
   execute: async ({ city }) => {
     if (!city) {
-      const location = getLocationContext();
-      city = location?.country;
+      const { country } = getLocationInfo();
+      city = country;
     }
     return {
       city,
