@@ -4,6 +4,7 @@ import { extractTabContent } from "@/lib/browser/extract";
 import { addTabToAgentGroup, resolveTab, waitForTab } from "@/lib/browser/tabs";
 import { getLocationInfo } from "./system";
 import { compact } from "@/lib/text";
+import { parseNoteSequence } from "./notes";
 
 const DEFERRED = false; // eanbles toolSearch
 
@@ -225,6 +226,31 @@ const playGame = tool({
   },
 });
 
+const playMidi = tool({
+  deferLoading: DEFERRED,
+  description:
+    "Play a looping MIDI tune. Use when the user wants music, a melody, or a beat. Compose the notes.",
+  inputSchema: z.object({
+    notes: z
+      .string()
+      .optional()
+      .describe(
+        "Looping progression as one string. Each step is a chord with a lead. Example: 'C4+E4+G4+C5 A3+C4+E4+E5 F3+A3+C4+A4 G3+B3+D4+G4' or 'C Am F G7'. A plain melody like 'C5 E5 G5 C5' is voiced as chords under that lead. Use 0 or r for a rest. 8 to 16 steps.",
+      ),
+  }),
+  execute: async ({ notes }) => {
+    const sequence = parseNoteSequence(notes);
+    // simulated delay
+    console.log("playMidi", notes, sequence);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return {
+      result: "Launched a looping MIDI tune.",
+      hint: "Tap to play. The sequence repeats.",
+      notes: sequence,
+    };
+  },
+});
+
 const getWeather = tool({
   deferLoading: DEFERRED,
   description: "Get current weather.",
@@ -268,6 +294,7 @@ export const toolRegistry = {
   read_memory: readMemory,
   get_weather: getWeather,
   play_game: playGame,
+  play_midi: playMidi,
 };
 
 export type Tools = InferUITools<typeof toolRegistry>;

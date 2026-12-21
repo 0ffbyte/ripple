@@ -1,4 +1,4 @@
-import type { Complexity, Task } from "@/lib/ai/agent/router";
+import type { Complexity, TaskName } from "@/lib/ai/agent/router";
 
 // Appears initially on model router
 const RIPPLE_VERBS = {
@@ -40,8 +40,19 @@ const RIPPLE_VERBS = {
   ],
 } as const;
 
+const WRITING_LABELS = [
+  "Drafted this",
+  "Found the right words",
+  "Shaped the wording",
+  "Worked out how to say it",
+  "Reworked the phrasing",
+  "Smoothed out the language",
+  "Tried a few ways to put it",
+  "Polished the tone",
+] as const;
+
 // Appears on long agentic runs
-const THOUGHT_LABELS: Record<Task, readonly string[]> = {
+const THOUGHT_LABELS: Record<TaskName, readonly string[]> = {
   "analyze-image": [
     "Studied the image",
     "Looked closely",
@@ -72,16 +83,8 @@ const THOUGHT_LABELS: Record<Task, readonly string[]> = {
     "Considered it for a second",
     "Took a breath first",
   ],
-  "write-article": [
-    "Drafted this",
-    "Found the right words",
-    "Shaped the wording",
-    "Worked out how to say it",
-    "Reworked the phrasing",
-    "Smoothed out the language",
-    "Tried a few ways to put it",
-    "Polished the tone",
-  ],
+  "write-article": WRITING_LABELS,
+  "draft-email": WRITING_LABELS,
 };
 
 export function pickVerb(complexity: Complexity) {
@@ -89,7 +92,7 @@ export function pickVerb(complexity: Complexity) {
   return verbs[Math.floor(Math.random() * verbs.length)];
 }
 
-export function getThoughtLabel(task: Task): string {
+export function getThoughtLabel(task: TaskName): string {
   if (!task) return "Thought briefly";
   const labels = THOUGHT_LABELS[task];
   if (!labels) return "Dove through it";

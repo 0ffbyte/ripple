@@ -8,14 +8,15 @@ import buildSystemPrompt from "./system";
 import {
   COMPLEXITY,
   getAvailableTools,
+  getTask,
   TASK_NAMES,
   type Complexity,
-  type Task,
+  type TaskName,
 } from "./router";
 import { getActiveTab } from "@/lib/browser/tabs";
 
 type RuntimeContext = {
-  task: Task;
+  task: TaskName;
   complexity: Complexity;
   think: boolean;
   hasFile: boolean;
@@ -25,12 +26,12 @@ type RuntimeContext = {
 const Agent = new ToolLoopAgent({
   model: getAgentModel(),
   tools: toolRegistry,
-  stopWhen: [isStepCount(10)],
-  temperature: 0.9,
+  stopWhen: [isStepCount(6)],
+  temperature: 0.92,
   topP: 0.95,
   callOptionsSchema: z.object({
-    task: z.enum(TASK_NAMES).nullable(),
-    complexity: z.enum(COMPLEXITY).nullable(),
+    task: z.enum(TASK_NAMES),
+    complexity: z.enum(COMPLEXITY),
     hasFile: z.boolean(),
   }),
   prepareCall: async ({ options, ...settings }) => {
@@ -45,13 +46,19 @@ const Agent = new ToolLoopAgent({
     const availableTools = getAvailableTools(task);
 
     // Dynamic thinking
-    const think = complexity !== "low" || hasFile;
-    const instructions = await buildSystemPrompt(think);
-    const skills = task ? (await loadSkills([task])).map((s) => s.content) : [];
+    const { excludeFollowUp, forceThinking } = getTask(task);
+    console.log("excludeFollowUp:", excludeFollowUp);
+    console.log("forceThinking:", forceThinking);
+    const think = complexity !== "low" || hasFile || Boolean(forceThinking);
+    const instructions = await buildSystemPrompt(
+      think,
+      Boolean(excludeFollowUp),
+    );
+    const skills = (await loadSkills([task])).map((s) => s.content);
 
     // Few shot prefill
     const activeTab = await getActiveTab();
-    const prependMessages: ModelMessage[] = activeTab
+    const prefillMessages: ModelMessage[] = activeTab
       ? [
           {
             role: "user",
@@ -80,7 +87,7 @@ const Agent = new ToolLoopAgent({
 
     return {
       ...settings,
-      messages: [...prependMessages, ...prunedMessages],
+      messages: [...prefillMessages, ...prunedMessages],
       instructions: [instructions, ...skills].filter(Boolean).join("\n\n"),
       tools: availableTools,
       runtimeContext: {

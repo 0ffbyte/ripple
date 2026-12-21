@@ -23,7 +23,7 @@ export default defineConfig({
           default: "Alt+Z",
           mac: "Alt+Z",
         },
-        description: "Toggle Chat Overlay",
+        description: "Toggle Ripple",
       },
     },
     host_permissions: ["<all_urls>"],

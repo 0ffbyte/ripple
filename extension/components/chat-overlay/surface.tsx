@@ -11,10 +11,11 @@ interface SurfaceProps extends HTMLMotionProps<"div"> {
   children?: React.ReactNode;
   className?: string;
   animation?: "waterdrop" | "slide-down";
+  gradient?: boolean;
 }
 
 const HIGHLIGHT =
-  "inset 0 0px 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.36)";
+  "inset 0 0px 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.28)";
 
 const MIN_COMPOSER_WIDTH = 64;
 const COMPOSER_WIDTH = 340;
@@ -23,6 +24,7 @@ export default function Surface({
   children,
   className,
   animation = "waterdrop",
+  gradient = false,
   ...props
 }: SurfaceProps) {
   const highlight = useMotionValue(1);
@@ -60,7 +62,11 @@ export default function Surface({
       animate={{
         opacity: 1,
         filter: "blur(0px)",
-        backgroundColor: "#27272A80",
+        backgroundColor: gradient ? "transparent" : "#27272A80",
+        backgroundImage: gradient
+          ? "linear-gradient(to bottom, #27272A80, #27272A66)"
+          : undefined,
+
         y: 0,
         width: animation === "waterdrop" ? COMPOSER_WIDTH : undefined,
         scale: animation === "waterdrop" ? 1 : undefined,
@@ -88,7 +94,7 @@ export default function Surface({
       }}
       style={{
         backdropFilter: "blur(20px)",
-        boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
+        boxShadow: "0 24px 32px rgba(0, 0, 0, 0.32)",
       }}
       className={cn("relative rounded-[36px]", className)}
       {...props}

@@ -6,23 +6,50 @@ import { describeTurn, getTurnContext } from "./context";
 import { toolRegistry } from "./tools";
 import type { ToolName } from "./tools";
 
-export const TASKS = {
-  "analyze-image": {
-    requires: ["search_web"],
-  },
-  "write-article": {
-    requires: ["read_tab", "search_web"],
-  },
-  "buy-decision": {
-    requires: ["read_tab", "read_memory", "search_web"],
-  },
-  chat: {
-    requires: [], // all tools are available
-  },
-} as const satisfies Record<string, { requires: readonly ToolName[] }>;
+export type Task = {
+  name: string;
+  tools?: readonly ToolName[];
+  forceThinking?: boolean;
+  excludeFollowUp?: boolean;
+};
 
-export type Task = keyof typeof TASKS;
-export const TASK_NAMES = Object.keys(TASKS) as [Task, ...Task[]];
+export const TASKS = [
+  {
+    name: "analyze-image",
+    tools: ["search_web"],
+  },
+  {
+    name: "write-article",
+    tools: ["read_tab", "search_web"],
+    excludeFollowUp: true,
+  },
+  {
+    name: "buy-decision",
+    tools: ["read_tab", "read_memory", "search_web"],
+    forceThinking: true,
+  },
+  {
+    name: "draft-email",
+    tools: ["read_tab", "read_memory"],
+    forceThinking: true,
+    excludeFollowUp: true,
+  },
+  {
+    name: "chat",
+  },
+] as const satisfies readonly Task[];
+
+export type TaskName = (typeof TASKS)[number]["name"];
+export const TASK_NAMES = TASKS.map((task) => task.name) as [
+  TaskName,
+  ...TaskName[],
+];
+
+export function getTask(name: TaskName): Task {
+  return (TASKS.find((task) => task.name === name) ?? {
+    name: "chat",
+  }) satisfies Task;
+}
 
 export const COMPLEXITY = ["low", "medium", "high"] as const;
 
@@ -50,11 +77,11 @@ const COMPLEXITY_PATTERN = new RegExp(
 );
 
 function parseLabels(raw: string): {
-  task: Task;
+  task: TaskName;
   complexity: Complexity;
 } {
   const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, " ").toLowerCase();
-  const task = cleaned.match(TASK_PATTERN)?.[1] as Task | undefined;
+  const task = cleaned.match(TASK_PATTERN)?.[1] as TaskName | undefined;
   const complexity = cleaned.match(COMPLEXITY_PATTERN)?.[1] as
     | Complexity
     | undefined;
@@ -63,7 +90,7 @@ function parseLabels(raw: string): {
 
 export default async function router(
   messages: RippleUIMessage[],
-): Promise<{ task: Task; complexity: Complexity }> {
+): Promise<{ task: TaskName; complexity: Complexity }> {
   const context = await getTurnContext(messages);
   const prompt = (
     describeTurn(context) +
@@ -94,12 +121,12 @@ export default async function router(
 /*  Per-call Tool Narrowing Helper                                            */
 /* -------------------------------------------------------------------------- */
 
-export function getAvailableTools(task: Task | null): typeof toolRegistry {
-  const required = task ? TASKS[task].requires : [];
-  if (required.length === 0) return toolRegistry;
+export function getAvailableTools(task: TaskName): typeof toolRegistry {
+  const requiredTools = getTask(task)?.tools ?? [];
+  if (requiredTools.length === 0) return toolRegistry;
 
   // prepareCall types `tools` as the full registry. Only `required` are sent.
   return Object.fromEntries(
-    required.map((name) => [name, toolRegistry[name]]),
+    requiredTools.map((name) => [name, toolRegistry[name]]),
   ) as unknown as typeof toolRegistry;
 }

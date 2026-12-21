@@ -13,7 +13,7 @@ Do all 3 steps, in order. Write the answer only after step 3.
 
 ## Answer format
 
-Open with a clear verdict (buy, wait, or skip), then briefly explain why, tying it to the price and the user's tastes, and mention a better or cheaper option if you found one. Format it however reads best, but stay short.
+Open with a clear verdict, then briefly explain why, tying it to the price and the user's tastes, and mention a better or cheaper option if you found one. Format it however reads best, but stay short.
 
 ## Rules
 

@@ -11,7 +11,13 @@ const PHRASES = [
 
 const PHRASE_MS = 4000;
 
-export default function SetupScreen({ progress }: { progress: number }) {
+export default function SetupScreen({
+  progress,
+  className,
+}: {
+  progress: number;
+  className?: string;
+}) {
   const [phraseIndex, setPhraseIndex] = useState(0);
 
   useEffect(() => {
@@ -24,7 +30,10 @@ export default function SetupScreen({ progress }: { progress: number }) {
   return (
     <Surface
       animation="slide-down"
-      className="p-6 w-100 flex flex-col gap-2 font-medium row-start-2"
+      className={cn(
+        "p-6 w-100 flex flex-col gap-2 font-medium row-start-2",
+        className,
+      )}
     >
       <div className="flex flex-col gap-1">
         <div className="w-full flex justify-between">
@@ -61,7 +70,7 @@ export default function SetupScreen({ progress }: { progress: number }) {
                 repeatType: "loop",
               }}
               className={cn(
-                "w-1.5 h-3.5 rounded-full transition-all duration-200",
+                "w-1.5 h-3.5 rounded-full transition-all duration-700",
                 isActive ? "bg-[#00E5BF]" : "bg-zinc-50/20 h-1.5",
               )}
             />

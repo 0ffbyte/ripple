@@ -60,7 +60,10 @@ export default function Surface({
       animate={{
         opacity: 1,
         filter: "blur(0px)",
-        backgroundColor: "#27272A80",
+        backgroundColor:
+          animation === "slide-down"
+            ? "linear-gradient(to bottom, #27272A80, #27272A)"
+            : "#27272A80",
         y: 0,
         width: animation === "waterdrop" ? COMPOSER_WIDTH : undefined,
         scale: animation === "waterdrop" ? 1 : undefined,

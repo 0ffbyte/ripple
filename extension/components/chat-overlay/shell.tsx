@@ -1,15 +1,12 @@
 import { motion, useMotionValue, useSpring } from "motion/react";
-import { useChat } from "@ai-sdk/react";
-import { portTransport } from "@/lib/ai/transport";
 import { useEffect, useState } from "react";
 import { unlockAudio } from "@/lib/audio";
 import Thread from "./thread";
 import Surface from "./surface";
-import Composer, { type FileAttachment } from "../chat/composer";
-import type { RippleUIMessage } from "@/lib/ai/agent/types";
+import Composer from "../chat/composer";
 import { playTraceCue } from "@/lib/audio";
-import { useModelStatus } from "@/entrypoints/popup/App";
 import SetupScreen from "./setup-screen";
+import { useRippleChat } from "../chat/use-ripple-chat";
 
 export default function ChatOverlayShell({
   selection,
@@ -20,83 +17,41 @@ export default function ChatOverlayShell({
   closing?: boolean;
   onClosed?: () => void;
 }) {
-  // Chat context
-  const { messages, sendMessage, status, stop } = useChat<RippleUIMessage>({
-    transport: portTransport,
+  const [threadCollapsed, setThreadCollapsed] = useState(false);
+  const {
+    messages,
+    status,
+    progress,
+    phase,
+    input,
+    setInput,
+    attachment,
+    setAttachment,
+    hasSelection,
+    hasMessages,
+    handleSend,
+  } = useRippleChat({
+    selection,
     onFinish: () => threadCollapsed && playTraceCue("done"),
   });
 
-  // Model status
-  const { progress, phase } = useModelStatus();
-
-  // Composer input
-  const [input, setInput] = useState("");
-  const [attachment, setAttachment] = useState<FileAttachment | null>(null);
-  const [hasSelection, setHasSelection] = useState(!!selection.trim());
-
-  // Thread resize
-  const [threadCollapsed, setThreadCollapsed] = useState(false);
   const virtual = useMotionValue(MIN);
   const height = useSpring(MIN, { stiffness: 600, damping: 30 });
 
-  // Collapse thread on scroll
   useEffect(() => {
     const collapseThread = () => setThreadCollapsed(true);
     window.addEventListener("scroll", collapseThread, { passive: true });
     return () => window.removeEventListener("scroll", collapseThread);
   }, []);
 
-  // Unmount after the exit animation
   useEffect(() => {
     if (!closing || !onClosed) return;
     const id = setTimeout(onClosed, 200);
     return () => clearTimeout(id);
   }, [closing, onClosed]);
 
-  // Inference status
-  const busy = status === "submitted" || status === "streaming";
-  const hasMessages = messages.length > 0;
-
-  // Message send handler
-  function handleSend() {
-    if (busy) {
-      stop();
-      return;
-    }
-
-    const text = input.trim();
-
-    const canSend = (text || attachment) && phase !== "loading";
-    if (!canSend) return;
-
-    sendMessage({
-      parts: [
-        ...(hasSelection
-          ? [
-              {
-                type: "data-selection" as const,
-                data: { text: selection.trim() },
-              },
-            ]
-          : []),
-        ...(attachment
-          ? [
-              {
-                type: "file" as const,
-                mediaType: attachment.mediaType,
-                filename: attachment.filename,
-                url: attachment.url,
-              },
-            ]
-          : []),
-        ...(text ? [{ type: "text" as const, text }] : []),
-      ],
-    });
-
-    setInput("");
-    setAttachment(null);
-    setHasSelection(false);
-    threadCollapsed && setThreadCollapsed(false);
+  function send() {
+    if (handleSend() && threadCollapsed) setThreadCollapsed(false);
   }
 
   return (
@@ -138,11 +93,11 @@ export default function ChatOverlayShell({
       />
 
       {phase !== "loading" ? (
-        <Surface className="row-start-2" animation="waterdrop">
+        <Surface className="row-start-2" animation="waterdrop" gradient>
           <Composer
             input={input}
             setInput={setInput}
-            handleSend={handleSend}
+            handleSend={send}
             hasMessages={hasMessages}
             status={status}
             hasSelection={hasSelection}
@@ -157,13 +112,11 @@ export default function ChatOverlayShell({
   );
 }
 
-// Constants
 const MIN = 456;
 const MAX = 676;
 const RESISTANCE = 0.55;
 const BAND = 60;
 
-// Rubber band function
 const rubberBand = (value: number) => {
   const edge = value < MIN ? MIN : value > MAX ? MAX : null;
   if (edge === null) return value;

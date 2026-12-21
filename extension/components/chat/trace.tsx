@@ -13,7 +13,7 @@ import { cn } from "cn";
 import type { Tools } from "@/lib/ai/agent/tools";
 import { playTraceCue } from "@/lib/audio";
 import { getThoughtLabel } from "@/lib/verbs";
-import type { Complexity, Task } from "@/lib/ai/agent/router";
+import type { Complexity, TaskName } from "@/lib/ai/agent/router";
 import { pickVerb } from "@/lib/verbs";
 import RipplingText from "./rippling-text";
 
@@ -26,7 +26,7 @@ const getTraceLabel = (isActive: boolean, seconds: number) => {
 
 const COMPLEXITY_METER = {
   low: "bg-[#00E5BF]",
-  medium: "bg-[#C7E500]",
+  medium: "bg-[#E5E500]",
   high: "bg-[#E50060]",
 } as const satisfies Record<Complexity, string>;
 
@@ -70,7 +70,7 @@ export default function Trace({
   parts: UIMessage["parts"];
   hasResponse: boolean;
   status: ChatStatus;
-  task?: Task;
+  task?: TaskName;
   complexity?: Complexity;
 }) {
   const traceParts = parts.filter(
@@ -172,7 +172,7 @@ const ReasoningStep = ({
   task,
 }: {
   part: ReasoningUIPart;
-  task?: Task;
+  task?: TaskName;
 }) => {
   const isActive = part.state === "streaming";
   const ref = useRef<HTMLDivElement>(null);
@@ -376,6 +376,21 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
       return (
         <p className={cn("text-zinc-50/60", isLive && "animate-pulse")}>
           {verb} the Arcade
+        </p>
+      );
+    }
+
+    case "play_midi": {
+      const verb =
+        status === "done"
+          ? "Played"
+          : status === "error"
+            ? "Failed playing"
+            : "Playing";
+
+      return (
+        <p className={cn("text-zinc-50/60", isLive && "animate-pulse")}>
+          {verb} a tune
         </p>
       );
     }
