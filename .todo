@@ -17,11 +17,7 @@ observations:
 - removing skill injection made agentic steps much smoother with reduced ui lag
 - skills must become short task recipes
 
-[x] onboarding
-
-- done tab reload on install
-- done fix stuck percentage
-- done show model progress within overlay
+[x] setup-screen
 
 [x] plan and execute a pre-release demo
 

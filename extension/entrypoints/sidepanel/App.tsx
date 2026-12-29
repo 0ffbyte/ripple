@@ -26,13 +26,11 @@ export default function SidePanel() {
       onPointerDownCapture={unlockAudio}
     >
       <div className="min-h-0 flex-1">
-        {hasMessages ? (
-          <Messages messages={messages} status={status} />
-        ) : null}
+        {hasMessages ? <Messages messages={messages} status={status} /> : null}
       </div>
 
       {phase !== "loading" ? (
-        <div className="mx-3 mb-3 rounded-[36px] bg-zinc-800/70 shadow-[0_24px_32px_rgba(0,0,0,0.32)]">
+        <div className="mx-3 mb-3 rounded-[36px] bg-zinc-800/60">
           <Composer
             input={input}
             setInput={setInput}

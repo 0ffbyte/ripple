@@ -1,15 +1,13 @@
 import { memo, useEffect, useMemo, useRef } from "react";
-import { motion, useSpring } from "motion/react";
+import { motion } from "motion/react";
 import { cn } from "cn";
-import Markdown from "./markdown";
+import Markdown from "../markdown";
 import { groupByTurn } from "@/lib/ui";
 import { isFileUIPart, isTextUIPart, isToolUIPart, type ChatStatus } from "ai";
 import Trace from "./trace";
 import ToolWidget from "./tool-widget";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import { TextCursorInputIcon } from "lucide-react";
-import { animate } from "motion";
-import { playTraceCue } from "@/lib/audio";
 import type { TaskName } from "@/lib/ai/agent/router";
 
 function Messages({
@@ -47,7 +45,7 @@ function Messages({
   return (
     <motion.div
       layout="position"
-      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4 border-0 border-red-500"
+      className="h-full overflow-clip overflow-y-auto overflow-x-hidden scrollbar-none [&::-webkit-scrollbar]:hidden flex flex-col gap-4"
       style={{
         borderRadius: "36px",
       }}
@@ -63,7 +61,7 @@ function Messages({
             key={idx}
             ref={isLastTurn ? lastTurnRef : undefined}
             className={cn(
-              "flex flex-col gap-4 p-4 shrink-0",
+              "flex flex-col gap-4 p-5 shrink-0",
               isLastTurn && "min-h-full",
             )}
           >
@@ -96,26 +94,6 @@ function AssistantMessage({
   const task = message.metadata?.task ?? ("chat" as TaskName);
   const complexity = message.metadata?.complexity ?? "low";
 
-  const scale = useSpring(1, {
-    stiffness: 240,
-    damping: 24,
-  });
-
-  const handleClick = () => {
-    if (status !== "ready") return;
-    navigator.clipboard.writeText(
-      message.parts
-        .map((part) => {
-          if (isTextUIPart(part)) {
-            return part.text;
-          }
-          return "";
-        })
-        .join("\n"),
-    );
-    playTraceCue("begin");
-  };
-
   return (
     <motion.article
       key={message.id}
@@ -132,20 +110,7 @@ function AssistantMessage({
         status={status}
       />
 
-      <motion.div
-        onClick={handleClick}
-        onMouseDown={() => {
-          animate(scale, [1, 0.92, 1], { duration: 0.2, ease: "easeInOut" });
-        }}
-        style={{
-          scale,
-        }}
-        className={cn(
-          "p-3 rounded-2xl",
-          status === "ready" &&
-            "active:bg-zinc-50/12 active:cursor-copy hover:border-zinc-50/0 transition-colors delay-100 duration-200",
-        )}
-      >
+      <div className={cn("p-3 select-text")}>
         {message.parts.map((part, idx) => {
           if (isTextUIPart(part)) {
             return (
@@ -163,24 +128,35 @@ function AssistantMessage({
             return <ToolWidget key={part.toolCallId} part={part} />;
           }
         })}
-      </motion.div>
+      </div>
     </motion.article>
   );
 }
 
 function UserMessage({ message }: { message: RippleUIMessage }) {
+  const handleCopy = () => {
+    if (message.parts.some(isTextUIPart)) {
+      navigator.clipboard.writeText(
+        message.parts.find(isTextUIPart)?.text ?? "",
+      );
+    }
+  };
   return (
     <motion.article
       initial={{ opacity: 0, filter: "blur(4px)", y: 12 }}
       animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
       transition={{ duration: 0.2, delay: 0.24 }}
       key={message.id}
-      className="flex flex-col gap-2 w-fit items-end self-end max-w-[80%]"
+      className="flex flex-col gap-2 w-fit items-end self-end max-w-[80%] active:cursor-copy"
+      onClick={handleCopy}
     >
       {message.parts.map((part, idx) => {
         if (isTextUIPart(part))
           return (
-            <div key={idx} className="w-fit p-3 py-2 bg-zinc-50/12 rounded-3xl">
+            <div
+              key={idx}
+              className="w-fit px-4 py-3 bg-zinc-100/20 rounded-[28px]"
+            >
               <p className="ellipsis line-clamp-3">{part.text}</p>
             </div>
           );

@@ -27,7 +27,7 @@ const Agent = new ToolLoopAgent({
   model: getAgentModel(),
   tools: toolRegistry,
   stopWhen: [isStepCount(6)],
-  temperature: 0.92,
+  temperature: 1,
   topP: 0.95,
   callOptionsSchema: z.object({
     task: z.enum(TASK_NAMES),
@@ -47,8 +47,6 @@ const Agent = new ToolLoopAgent({
 
     // Dynamic thinking
     const { excludeFollowUp, forceThinking } = getTask(task);
-    console.log("excludeFollowUp:", excludeFollowUp);
-    console.log("forceThinking:", forceThinking);
     const think = complexity !== "low" || hasFile || Boolean(forceThinking);
     const instructions = await buildSystemPrompt(
       think,
@@ -77,13 +75,15 @@ const Agent = new ToolLoopAgent({
       : [];
 
     // Message pruning
-    const MESSAGES_TO_KEEP = hasFile || task === "buy-decision" ? 2 : 8;
+    const MESSAGES_TO_KEEP = hasFile || Boolean(forceThinking) ? 2 : 8;
     const prunedMessages = pruneMessages({
       messages: [...(settings.messages ?? []).slice(-MESSAGES_TO_KEEP)],
       reasoning: "all",
       toolCalls: "before-last-1-messages",
       emptyMessages: "remove",
     });
+
+    console.log("prunedMessages:", prunedMessages);
 
     return {
       ...settings,

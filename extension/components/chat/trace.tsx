@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion } from "motion/react";
-import Markdown from "./markdown";
+import Markdown from "../markdown";
 import {
   isReasoningUIPart,
   isToolUIPart,
@@ -19,9 +19,16 @@ import RipplingText from "./rippling-text";
 
 const getTraceLabel = (isActive: boolean, seconds: number) => {
   if (isActive) return <RipplingText text="Rippling" />;
-  if (seconds > 1)
-    return <span className="text-zinc-50/60">Worked for {seconds}s</span>;
-  return <span className="text-zinc-50/60">Done</span>;
+
+  return (
+    <span className="text-zinc-50/60">
+      {seconds >= 8
+        ? `Worked for ${seconds}s`
+        : seconds === 0
+          ? "Done"
+          : "Worked briefly"}
+    </span>
+  );
 };
 
 const COMPLEXITY_METER = {
@@ -47,11 +54,11 @@ function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
         {COMPLEXITY_LEVELS.map((level, i) => (
           <motion.div
             key={level}
-            initial={{ opacity: 0, filter: "blur(4px)", x: -2 }}
-            animate={{ opacity: 1, filter: "blur(0px)", x: 0 }}
-            transition={{ duration: 0.2, delay: i * 0.08 + 0.16 }}
+            initial={{ opacity: 0, filter: "blur(4px)", x: -2, height: 6 }}
+            animate={{ opacity: 1, filter: "blur(0px)", x: 0, height: 14 }}
+            transition={{ duration: 0.2, delay: i * 0.16 + 0.2 }}
             className={cn(
-              "w-1.5 h-3.5 rounded-full",
+              "w-1.5 rounded-full",
               i <= active ? color : "bg-zinc-50/20",
             )}
           />
@@ -358,6 +365,35 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
           {verb}{" "}
           {tabTitle ? (
             <span className="text-zinc-50/90">{tabTitle}</span>
+          ) : (
+            "a tab"
+          )}
+        </p>
+      );
+    }
+
+    case "open_tab": {
+      const url = (
+        part.input as Partial<Tools["open_tab"]["input"]> | undefined
+      )?.url;
+      const title = (
+        part.output as Partial<Tools["open_tab"]["output"]> | undefined
+      )?.title;
+
+      const verb =
+        status === "done"
+          ? "Opened"
+          : status === "error"
+            ? "Failed opening"
+            : "Opening";
+
+      return (
+        <p className={cn("text-zinc-50/60", isLive && "animate-pulse")}>
+          {verb}{" "}
+          {title ? (
+            <span className="text-zinc-50/90">{title}</span>
+          ) : url ? (
+            <span className="text-zinc-50/90">{url}</span>
           ) : (
             "a tab"
           )}

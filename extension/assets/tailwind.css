@@ -3,3 +3,32 @@
 
 @source "../node_modules/streamdown/dist/*.js";
 @source "../node_modules/@streamdown/code/dist/*.js";
+
+@utility squircle-* {
+  --squircle-r: --value(--radius-*, [length]);
+  border-radius: var(--squircle-r);
+
+  @supports (corner-shape: superellipse(calc(1px / 1px))) {
+    border-radius: clamp(var(--squircle-r), 50cqmin, var(--squircle-r) * 1.84);
+    corner-shape: superellipse(
+      clamp(
+        1,
+        1 + (50cqmin - var(--squircle-r)) / (var(--squircle-r) * 0.84),
+        2
+      )
+    );
+  }
+}
+
+@theme {
+  --color-selection: color-mix(
+    in oklab,
+    var(--color-teal-800) 40%,
+    transparent
+  );
+}
+
+::selection {
+  background-color: var(--color-selection);
+  color: var(--color-teal-200);
+}

@@ -4,6 +4,7 @@ import type { ChatStatus } from "ai";
 import type { RippleUIMessage } from "@/lib/ai/agent/types";
 import Surface from "./surface";
 import { cn } from "cn";
+import { useState } from "react";
 
 export default function Thread({
   messages,
@@ -27,13 +28,14 @@ export default function Thread({
   ).length;
   if (messages.length === 0) return null;
 
+  const [dragging, setDragging] = useState(false);
+
   return (
     <Surface
       animation="slide-down"
-      gradient
       className={cn(
         "select-none group",
-        collapsed ? "self-end" : "h-full min-h-0 w-135",
+        collapsed ? "self-end" : "h-full min-h-0 w-140",
       )}
     >
       {collapsed ? (
@@ -42,7 +44,10 @@ export default function Thread({
           animate={{ opacity: 1, scaleY: 1, filter: "blur(0px)" }}
           transition={{ duration: 0.4 }}
           className="p-2 px-3 text-zinc-50/60"
-          onClick={() => onCollapsedChange(false)}
+          onClick={() => {
+            onCollapsedChange(false);
+            setDragging(false);
+          }}
         >
           {status === "streaming" || status === "submitted"
             ? "Working"
@@ -54,12 +59,25 @@ export default function Thread({
         <>
           <Messages messages={messages} status={status} />
           <motion.div
-            onPanStart={onResizeStart}
-            onPan={(_, info) => onResize?.(info.delta.y)}
-            onPanEnd={onResizeEnd}
-            className="absolute inset-x-0 top-0 flex h-6 touch-none items-start justify-center pt-1.5"
+            onPanStart={() => {
+              setDragging(true);
+              onResizeStart?.();
+            }}
+            onPan={(_, info) => {
+              onResize?.(info.delta.y);
+            }}
+            onPanEnd={() => {
+              setDragging(false);
+              onResizeEnd?.();
+            }}
+            className="absolute inset-x-0 top-0 flex h-6 touch-none items-start justify-center pt-2"
           >
-            <div className="group-hover:bg-zinc-50/20 h-1.5 w-12 rounded-full transition-colors duration-200" />
+            <div
+              className={cn(
+                "bg-zinc-50/0 h-1.5 w-12 rounded-full transition-all duration-300",
+                dragging ? "bg-zinc-50/60 w-14" : "group-hover:bg-zinc-100/20",
+              )}
+            />
           </motion.div>
         </>
       )}

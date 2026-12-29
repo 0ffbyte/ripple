@@ -66,6 +66,8 @@ export default function Thread({
           >
             <div className="h-1.5 w-12 rounded-full bg-zinc-50/20" />
           </motion.div>
+
+          <div className="absolute left-0 bottom-0 w-full h-16 border" />
         </>
       )}
     </motion.div>

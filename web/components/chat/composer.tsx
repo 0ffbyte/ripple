@@ -75,36 +75,21 @@ const Prompt = ({
   handleSend: () => void;
   hasMessages: boolean;
 }) => {
-  const ref = useRef<HTMLTextAreaElement>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [input]);
+  const editorRef = useRef<HTMLDivElement>(null);
 
   return (
     <motion.div
       layout="position"
       className="relative w-full h-full flex items-center justify-start p-0 border-0"
     >
-      <textarea
-        autoFocus
-        ref={ref}
-        rows={1}
-        className="w-full max-h-24 outline-none ring-0 resize-none leading-6 p-2 pointer-events-auto"
-        value={input}
-        onChange={(e) => {
-          const value = e.target.value;
-          setInput(value.charAt(0).toUpperCase() + value.slice(1));
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-          }
-        }}
+      <div
+        ref={editorRef}
+        autoFocus={true}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        className="border w-full overflow-auto whitespace-pre-wrap wrap-break-word leading-8 max-h-22 outline-none"
       />
 
       {input.trim().length < 1 && (

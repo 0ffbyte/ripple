@@ -86,6 +86,18 @@ async function pageContains(tabId: number, text: string): Promise<boolean> {
   }
 }
 
+async function pageHasContent(tabId: number): Promise<boolean> {
+  try {
+    const [res] = await browser.scripting.executeScript({
+      target: { tabId },
+      func: () => (document.body?.innerText ?? "").trim().length > 40,
+    });
+    return res?.result === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function waitForTab(
   tabId: number,
   stopReason?: string,
@@ -96,18 +108,20 @@ export async function waitForTab(
 
   while (Date.now() < deadline) {
     const tab = await browser.tabs.get(tabId).catch(() => null);
-    if (!tab) throw new Error("Search tab was closed.");
+    if (!tab) throw new Error("Tab was closed.");
 
     loaded = tab.status === "complete" && !!tab.url?.startsWith("http");
-    if (loaded && (!stopReason || (await pageContains(tabId, stopReason)))) {
-      return;
+    if (loaded) {
+      const ready = stopReason
+        ? await pageContains(tabId, stopReason)
+        : await pageHasContent(tabId);
+      if (ready) return;
     }
     await sleep(250);
   }
 
   // A missing keyword times out quietly, a page that never loads throws.
-  if (!loaded)
-    throw new Error("Timed out waiting for the search page to load.");
+  if (!loaded) throw new Error("Timed out waiting for the page to load.");
 }
 
 // Capture the visible tab. Call this before the chat overlay mounts.

@@ -83,7 +83,7 @@ const THOUGHT_LABELS: Record<TaskName, readonly string[]> = {
     "Considered it for a second",
     "Took a breath first",
   ],
-  "write-article": WRITING_LABELS,
+  "draft-article": WRITING_LABELS,
   "draft-email": WRITING_LABELS,
 };
 

@@ -56,7 +56,7 @@ export default function ChatOverlayShell({
 
   return (
     <motion.div
-      className="grid w-135 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-3 pointer-events-auto"
+      className="grid w-140 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-3 pointer-events-auto"
       style={{ height }}
       initial={false}
       animate={
@@ -93,7 +93,7 @@ export default function ChatOverlayShell({
       />
 
       {phase !== "loading" ? (
-        <Surface className="row-start-2" animation="waterdrop" gradient>
+        <Surface className="row-start-2" animation="waterdrop">
           <Composer
             input={input}
             setInput={setInput}
@@ -112,7 +112,7 @@ export default function ChatOverlayShell({
   );
 }
 
-const MIN = 456;
+const MIN = 496;
 const MAX = 676;
 const RESISTANCE = 0.55;
 const BAND = 60;

@@ -8,6 +8,7 @@ import type { ToolName } from "./tools";
 
 export type Task = {
   name: string;
+  description?: string; // read by the router only
   tools?: readonly ToolName[];
   forceThinking?: boolean;
   excludeFollowUp?: boolean;
@@ -15,35 +16,41 @@ export type Task = {
 
 export const TASKS = [
   {
-    name: "analyze-image",
-    tools: ["search_web"],
+    name: "chat",
+    description: "everything else",
   },
   {
-    name: "write-article",
-    tools: ["read_tab", "search_web"],
+    name: "analyze-image",
+    description: "asks about an image or something visible in it",
+    tools: ["search_web"],
+    forceThinking: true,
+  },
+  {
+    name: "draft-article",
+    description: "asks to write an article or blog post",
+    tools: ["read_tab", "open_tab", "search_web"],
     excludeFollowUp: true,
   },
   {
     name: "buy-decision",
-    tools: ["read_tab", "read_memory", "search_web"],
+    description:
+      "asks whether to buy one specific product. NOT searching for deals or prices",
+    tools: ["read_tab", "search_web"],
     forceThinking: true,
   },
   {
     name: "draft-email",
-    tools: ["read_tab", "read_memory"],
+    description: "asks to write or reply to an email",
+    tools: ["read_tab", "open_tab", "read_memory"],
     forceThinking: true,
-    excludeFollowUp: true,
-  },
-  {
-    name: "chat",
   },
 ] as const satisfies readonly Task[];
 
 export type TaskName = (typeof TASKS)[number]["name"];
-export const TASK_NAMES = TASKS.map((task) => task.name) as [
-  TaskName,
-  ...TaskName[],
-];
+export const TASK_NAMES = TASKS.map((task) => task.name);
+
+export const COMPLEXITY = ["low", "medium", "high"] as const;
+export type Complexity = (typeof COMPLEXITY)[number];
 
 export function getTask(name: TaskName): Task {
   return (TASKS.find((task) => task.name === name) ?? {
@@ -51,25 +58,9 @@ export function getTask(name: TaskName): Task {
   }) satisfies Task;
 }
 
-export const COMPLEXITY = ["low", "medium", "high"] as const;
-
-export type Complexity = (typeof COMPLEXITY)[number];
-
-const INSTRUCTIONS = `
-Classify the user's last message. Use earlier messages only to understand it.
-Reply with exactly one line in this format and nothing else:
-task: <task>, complexity: <level>
-
-Task: one of ${TASK_NAMES.join(", ")}.
-
-Complexity: one of low, medium, high.
-- low: a greeting, small talk, or a quick fact lookup. Example: "hello", "what is the weather?"
-- medium: needs an explanation, summary, comparison, or a few steps. Example: "summarise this article", "best way to learn a new language?"
-- high: needs deep or multi-step reasoning, or advice where a mistake is costly (medical, legal, financial or philosophical). Example: "whats the meaning of life?", "how do I invest in the stock market?"
-If unsure between two levels, pick the higher one.
-
-Example output:
-task: ${TASK_NAMES[0]}, complexity: low`;
+// -------------------------------------------------------------------------- */
+/*  Router Parser                                                            */
+/* -------------------------------------------------------------------------- */
 
 const TASK_PATTERN = new RegExp(`\\btask:\\s*(${TASK_NAMES.join("|")})\\b`);
 const COMPLEXITY_PATTERN = new RegExp(
@@ -85,8 +76,33 @@ function parseLabels(raw: string): {
   const complexity = cleaned.match(COMPLEXITY_PATTERN)?.[1] as
     | Complexity
     | undefined;
-  return { task: task ?? "chat", complexity: complexity ?? "medium" };
+  return {
+    task: task ?? "chat",
+    complexity: complexity ?? "medium",
+  };
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Router Main                                                               */
+/* -------------------------------------------------------------------------- */
+
+const TASK_LIST = TASKS.map((t) => `- ${t.name}: ${t.description}`).join("\n");
+const INSTRUCTIONS = `
+Classify the user's last message. Use earlier messages only to understand it.
+Reply with exactly one line in this format and nothing else:
+task: <task>, complexity: <low|medium|high>
+
+Tasks:
+${TASK_LIST}
+If unsure, pick chat.
+
+Complexity:
+- low: Simple tasks requiring little thought. Greetings, small talk, quick lookups. Examples: "Hello", "How are you?", "What's the weather in Tokyo?"
+- medium: Some reasoning or a few steps. Explanations, summaries, comparisons, recommendations. Examples: "How do vaccines work?", "Summarize this page", "Which laptop is better?"
+- high: Deep reasoning, complex multi-step tasks, philosophical, or high-stakes advice (medical, legal, financial). Examples: "Why does my app crash?", "Do we have free will?", "Can I mix ibuprofen with my meds?"
+
+Example output:
+task: ${TASK_NAMES[0]}, complexity: low`;
 
 export default async function router(
   messages: RippleUIMessage[],

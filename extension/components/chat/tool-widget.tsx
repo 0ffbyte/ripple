@@ -4,7 +4,6 @@ import { cn } from "cn";
 import { getToolName, type DynamicToolUIPart, type ToolUIPart } from "ai";
 import type { ToolName, Tools } from "@/lib/ai/agent/tools";
 import RippleSkip from "@/components/chat/ripple-skip";
-import RippleMidi from "@/components/chat/ripple-midi";
 
 type WidgetProps = {
   part: ToolUIPart | DynamicToolUIPart;
@@ -14,7 +13,6 @@ type WidgetProps = {
 const widgets: Partial<Record<ToolName, ComponentType<WidgetProps>>> = {
   get_weather: WeatherWidget,
   play_game: GameWidget,
-  play_midi: MidiWidget,
 };
 
 function hasWidget(name: string): name is ToolName {
@@ -49,33 +47,13 @@ function GameWidget({ part }: WidgetProps) {
 
   return (
     <section
-      className="w-full overflow-clip rounded-2xl"
+      className="w-full overflow-clip squircle-[28px]"
       aria-label="game"
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <RippleSkip />
-    </section>
-  );
-}
-
-function MidiWidget({ part }: WidgetProps) {
-  const data = part.output as Tools["play_midi"]["output"] | undefined;
-
-  if (!data || typeof data !== "object" || !("notes" in data)) {
-    return <p className="text-sm text-zinc-50/60">Tune unavailable.</p>;
-  }
-
-  return (
-    <section
-      className="w-full overflow-clip rounded-2xl"
-      aria-label="midi tune"
-      onClick={(event) => event.stopPropagation()}
-      onMouseDown={(event) => event.stopPropagation()}
-      onPointerDown={(event) => event.stopPropagation()}
-    >
-      <RippleMidi notes={data.notes} />
     </section>
   );
 }
@@ -89,7 +67,7 @@ function WeatherWidget({ part }: WidgetProps) {
 
   return (
     <section
-      className="w-full rounded-2xl p-4 flex flex-col gap-3 bg-zinc-900/60"
+      className="w-full squircle-[28px] p-4 flex flex-col gap-3 bg-zinc-800/28"
       aria-label={`Weather for ${data.city}`}
     >
       <div className="flex items-start justify-between gap-4">

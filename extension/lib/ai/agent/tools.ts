@@ -4,9 +4,8 @@ import { extractTabContent } from "@/lib/browser/extract";
 import { addTabToAgentGroup, resolveTab, waitForTab } from "@/lib/browser/tabs";
 import { getLocationInfo } from "./system";
 import { compact } from "@/lib/text";
-import { parseNoteSequence } from "./notes";
 
-const DEFERRED = false; // eanbles toolSearch
+const DEFERRED = false;
 
 /* -------------------------------------------------------------------------- */
 /*  Page content                                                              */
@@ -45,6 +44,79 @@ const readTab = tool({
       return;
     } catch (error) {
       console.error("readTab failed:", error);
+      return {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Cannot read this page (restricted or not loaded).",
+      };
+    }
+  },
+});
+
+const toHttpUrl = (value: string) => {
+  const raw = value.trim();
+  if (!raw) return null;
+
+  try {
+    const url = new URL(
+      /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(raw) ? raw : `https://${raw}`,
+    );
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+};
+
+const openTab = tool({
+  deferLoading: DEFERRED,
+  description:
+    "Open a any website's URL to read its content. Use when the user asks about a site that is not already open, such as mail or Claude.",
+  inputSchema: z.object({
+    url: z
+      .string()
+      .min(1)
+      .describe(
+        "The URL to open. E.g. 'https://mail.google.com' or 'https://claude.ai'.",
+      ),
+  }),
+  execute: async ({ url }) => {
+    const targetUrl = toHttpUrl(url);
+    if (!targetUrl) return { error: "That URL cannot be opened." };
+
+    try {
+      // open a new background tab
+      const tab = await browser.tabs.create({
+        url: targetUrl,
+        active: false,
+      });
+
+      const tabId = tab.id;
+      if (tabId === undefined) return { error: "Could not open a tab." };
+
+      // Group agent tab
+      await addTabToAgentGroup(tabId, tab.windowId).catch(() => {});
+
+      // Wait for tab
+      await waitForTab(tabId);
+
+      // Extract
+      const content = await extractTabContent(tabId, 8000);
+      if (!content.text) return { error: "Could not read that page." };
+
+      return {
+        title: content.title,
+        url: content.url,
+        text: compact(content.text, {
+          maxChars: 2500,
+          maxRegions: 3,
+          bias: 0.7,
+          marker: "\n...\n",
+        }),
+      };
+    } catch (error) {
+      console.error("openTab failed:", error);
       return {
         error:
           error instanceof Error
@@ -226,31 +298,6 @@ const playGame = tool({
   },
 });
 
-const playMidi = tool({
-  deferLoading: DEFERRED,
-  description:
-    "Play a looping MIDI tune. Use when the user wants music, a melody, or a beat. Compose the notes.",
-  inputSchema: z.object({
-    notes: z
-      .string()
-      .optional()
-      .describe(
-        "Looping progression as one string. Each step is a chord with a lead. Example: 'C4+E4+G4+C5 A3+C4+E4+E5 F3+A3+C4+A4 G3+B3+D4+G4' or 'C Am F G7'. A plain melody like 'C5 E5 G5 C5' is voiced as chords under that lead. Use 0 or r for a rest. 8 to 16 steps.",
-      ),
-  }),
-  execute: async ({ notes }) => {
-    const sequence = parseNoteSequence(notes);
-    // simulated delay
-    console.log("playMidi", notes, sequence);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return {
-      result: "Launched a looping MIDI tune.",
-      hint: "Tap to play. The sequence repeats.",
-      notes: sequence,
-    };
-  },
-});
-
 const getWeather = tool({
   deferLoading: DEFERRED,
   description: "Get current weather.",
@@ -289,12 +336,12 @@ const getWeather = tool({
 
 export const toolRegistry = {
   read_tab: readTab,
+  open_tab: openTab,
   list_tabs: listTabs,
   search_web: searchWeb,
   read_memory: readMemory,
   get_weather: getWeather,
   play_game: playGame,
-  play_midi: playMidi,
 };
 
 export type Tools = InferUITools<typeof toolRegistry>;

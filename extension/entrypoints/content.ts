@@ -13,6 +13,7 @@ export default defineContentScript({
     let screenshot: any;
     let selection: string;
     let root: Root | undefined;
+    let openLock = false;
 
     const UI = await createShadowRootUi(ctx, {
       name: "chat-overlay",
@@ -85,21 +86,28 @@ export default defineContentScript({
           closeChatUI();
           return;
         }
+        if (openLock) return;
+        openLock = true;
         try {
-          // capture a tab screenshot for chat overlay
-          const { dataUrl } = await browser.runtime.sendMessage({
-            type: "CAPTURE",
-            quality: 22,
-          });
+          try {
+            // lock scroll at current position
+            // capture a tab screenshot for chat overlay
+            const { dataUrl } = await browser.runtime.sendMessage({
+              type: "CAPTURE",
+              quality: 22,
+            });
 
-          screenshot = { dataUrl, bitmap: await toImageBitmap(dataUrl) };
-          selection = window.getSelection()?.toString() ?? "";
-        } catch (error) {
-          console.warn("Could not capture tab for chat overlay:", error);
-          screenshot = null;
-          selection = "";
+            screenshot = { dataUrl, bitmap: await toImageBitmap(dataUrl) };
+            selection = window.getSelection()?.toString() ?? "";
+          } catch (error) {
+            console.warn("Could not capture tab for chat overlay:", error);
+            screenshot = null;
+            selection = "";
+          }
+          UI.mount();
+        } finally {
+          openLock = false;
         }
-        UI.mount();
       }
     });
   },

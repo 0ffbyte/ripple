@@ -83,9 +83,7 @@ export default function Main({
   const virtual = useMotionValue(MIN);
   const height = useSpring(MIN, { stiffness: 600, damping: 30 });
   return (
-    <div className="fixed inset-0 z-99 w-screen h-screen flex items-end justify-center pb-8 font-sans text-zinc-50 pointer-events-none">
-      <RippleEffect />
-
+    <div className="fixed inset-0 z-999 w-screen h-screen flex items-end justify-center pb-8 font-sans text-zinc-50 pointer-events-none">
       <ChatContainer height={height}>
         <Thread
           messages={messages}
@@ -124,7 +122,7 @@ const ChatContainer = ({
 }) => {
   return (
     <motion.div
-      className="grid w-135 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-3 pointer-events-auto border border-dashed border-green-500"
+      className="grid w-135 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-3 pointer-events-auto"
       style={{ height }}
     >
       {children}

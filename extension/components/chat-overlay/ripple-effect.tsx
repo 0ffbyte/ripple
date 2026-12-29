@@ -35,12 +35,12 @@ const at = (v: Keyframes, i: number) =>
 /** Applies the defaults and packs the keyframes into uniform arrays */
 function pack({
   thickness = [0.16, 0.06, 0.02, 0.01],
-  strength = [0.16, 0.8, 1.2, 2],
+  strength = [0.16, 0.8, 2, 4],
   aberration = [0.02, 0.12, 0.12, 0.12],
-  glow = [0.2, 0.4, 0.6, 0.2],
+  glow = [0.4, 0.4, 0.6, 0.2],
   blur = [0.12, 0.01, 0.01, 0.01],
   lifeTime = [1600, 800, 1200, 1600],
-  radius = [0.4, 0.4, 0.2, 0.2],
+  radius = [0.4, 0.2, 0.2, 0.2],
   delay = [120, 380, 380, 480],
   originX = 0.5,
   originY = 0.94,
