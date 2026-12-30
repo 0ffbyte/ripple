@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect } from "react";
 import {
   animate,
   motion,
@@ -7,35 +7,64 @@ import {
 } from "motion/react";
 import { cn } from "cn";
 
-interface SurfaceProps extends HTMLMotionProps<"div"> {
-  children?: React.ReactNode;
-  className?: string;
-  animation?: "waterdrop" | "slide-down";
+const VARIANTS = {
+  waterdrop: {
+    from: { y: 420, width: 64, scale: 0.4 },
+    to: { y: 0, width: 340, scale: 1 },
+    physics: { stiffness: 300, damping: 12 },
+  },
+  "slide-down": {
+    from: { y: -128, scaleY: 0.2 },
+    to: { y: 0, scaleY: 1 },
+    physics: { stiffness: 220, damping: 24 },
+  },
+};
+
+const BLURRED = { filter: "blur(16px)" };
+const SHARP = { filter: "blur(0px)", transitionEnd: { filter: "none" } };
+const HIDDEN = { opacity: 0, ...BLURRED };
+const VISIBLE = { opacity: 1, ...SHARP };
+
+// cq units only see ancestors, so the outer div is what the shape measures
+function Squircle({
+  layer,
+  className,
+  ...props
+}: HTMLMotionProps<"div"> & { layer?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-0 @container-size",
+        layer,
+      )}
+    >
+      <motion.div
+        className={cn("size-full squircle-[48px]", className)}
+        {...props}
+      />
+    </div>
+  );
 }
-
-const HIGHLIGHT =
-  "inset 0 0px 1px 1px rgba(255, 255, 255, 0.36), 0 0 0 1px rgba(0, 0, 0, 0.36)";
-
-const MIN_COMPOSER_WIDTH = 64;
-const COMPOSER_WIDTH = 340;
 
 export default function Surface({
   children,
   className,
   animation = "waterdrop",
   ...props
-}: SurfaceProps) {
-  const highlight = useMotionValue(1);
-  const fade = useRef<ReturnType<typeof animate> | null>(null);
+}: HTMLMotionProps<"div"> & { animation?: keyof typeof VARIANTS }) {
+  const { from, to, physics } = VARIANTS[animation];
+  const spring = { type: "spring", mass: 1.2, ...physics } as const;
+  const enter = { ...spring, filter: { duration: 0.4 } };
+  const highlight = useMotionValue(0);
 
-  const fadeIn = (delay: number) => {
-    fade.current?.stop();
-    fade.current = animate(highlight, 1, {
-      duration: 0.4,
-      ease: "easeInOut",
-      delay,
-    });
-  };
+  // animate() cancels whatever is already running on the value
+  const fadeIn = (delay: number) =>
+    animate(highlight, 1, { duration: 0.4, ease: "easeInOut", delay });
+
+  useEffect(() => {
+    fadeIn(0.1);
+  }, []);
 
   return (
     <motion.div
@@ -43,81 +72,63 @@ export default function Surface({
       whileTap={{ scale: 0.98 }}
       onLayoutAnimationStart={() => {
         highlight.jump(0);
-        fadeIn(1); // fallback, replaced by the complete handler if it fires
+        fadeIn(1); // fallback in case the complete handler never fires
       }}
-      onLayoutAnimationComplete={() => {
-        fadeIn(0.1);
-      }}
-      initial={{
-        opacity: 0,
-        filter: "blur(16px)",
-        backgroundColor: "#27272A",
-        y: animation === "waterdrop" ? 420 : -128,
-        width: animation === "waterdrop" ? MIN_COMPOSER_WIDTH : undefined,
-        scale: animation === "waterdrop" ? 0.4 : undefined,
-        scaleY: animation === "slide-down" ? 0.2 : undefined,
-      }}
-      animate={{
-        opacity: 1,
-        filter: "blur(0px)",
-        backgroundColor:
-          animation === "slide-down"
-            ? "linear-gradient(to bottom, #27272A80, #27272A)"
-            : "#27272A80",
-        y: 0,
-        width: animation === "waterdrop" ? COMPOSER_WIDTH : undefined,
-        scale: animation === "waterdrop" ? 1 : undefined,
-        scaleY: animation === "slide-down" ? 1 : undefined,
-      }}
+      onLayoutAnimationComplete={() => fadeIn(0.1)}
+      initial={from}
+      animate={to}
       transition={{
-        type: "spring",
-        stiffness: animation === "waterdrop" ? 300 : 220,
-        damping: animation === "waterdrop" ? 12 : 24,
-        mass: 1.2,
-        filter: {
-          duration: 0.4,
-        },
-        width: {
-          type: "spring",
-          stiffness: 300,
-          damping: 16,
-          delay: 0.36,
-        },
-        backgroundColor: {
-          duration: 0.4,
-          ease: "linear",
-          delay: 0.2,
-        },
+        ...spring,
+        width: { type: "spring", stiffness: 300, damping: 16, delay: 0.36 },
       }}
-      style={{
-        backdropFilter: "blur(20px)",
-        boxShadow: "0 24px 32px rgba(0, 0, 0, 0.4)",
-      }}
-      className={cn("relative rounded-[36px]")}
+      className={cn("relative isolate")}
       {...props}
     >
-      {/* highlight */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-[36px]"
+      {/* background */}
+      <Squircle
+        layer="-z-10"
+        initial={{
+          ...HIDDEN,
+          backgroundImage: "linear-gradient(#27272A, #27272A)",
+        }}
+        animate={{
+          ...VISIBLE,
+          backgroundImage: "linear-gradient(#27272A80, #27272A66)",
+        }}
+        transition={{
+          ...enter,
+          backgroundImage: { duration: 0.4, ease: "linear", delay: 0.2 },
+        }}
         style={{
-          boxShadow: HIGHLIGHT,
-          opacity: highlight,
+          backdropFilter: "blur(14px)",
+          boxShadow: "0 24px 32px rgba(0, 0, 0, 0.32)",
         }}
       />
 
-      {/* content */}
       <motion.div
         className={cn(
-          "h-full w-full overflow-clip rounded-[36px] text-zinc-50/90",
+          "relative flex h-full min-h-0 w-full squircle-[48px] flex-col gap-[inherit] overflow-clip",
           className,
         )}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
+        initial={HIDDEN}
+        animate={VISIBLE}
+        transition={enter}
       >
         {children}
       </motion.div>
+
+      {/* highlight */}
+      <Squircle
+        layer="z-5"
+        initial={BLURRED}
+        animate={SHARP}
+        transition={{ duration: 0.4 }}
+        style={{
+          boxShadow:
+            "inset 0 0 1px 1px rgba(255,255,255,0.36), 0 0 0 1px rgba(0,0,0,0.28)",
+          opacity: highlight,
+        }}
+      />
     </motion.div>
   );
 }

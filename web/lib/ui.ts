@@ -1,9 +1,10 @@
 import type { UIMessage } from "ai";
+import type { RippleUIMessage } from "@/lib/ai/agent/types";
 
-type Turn = { id: string; messages: UIMessage[] };
+type Turn = { id: string; messages: RippleUIMessage[] };
 
 // Group messages by turn
-export const groupByTurn = (messages: UIMessage[]): Turn[] => {
+export const groupByTurn = (messages: RippleUIMessage[]): Turn[] => {
   const turns: Turn[] = [];
 
   for (const message of messages) {

@@ -8,7 +8,6 @@ description: Write a factual article, review, or opinion piece. Use when the use
 Run every step in order. Do not write the article until step 2.
 
 1. search_web: always search, even if you think you know the topic. Search the topic for facts, then search "[topic]" for relevant information. If not specified, make up an interesting one and look it up.
-
 2. Check the list of facts you will use, each with its source. Only facts from step 1 or 2 count. If a price, spec, or problem is not in the results, leave it out.
 
 Write the article using only the fact list.

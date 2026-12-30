@@ -159,19 +159,36 @@ const listTabs = tool({
 /*  History, bookmarks and search                                                   */
 /* -------------------------------------------------------------------------- */
 
+const QUESTION_START =
+  /^(who|what|when|where|why|how|which|is|are|was|were|do|does|did|can|could|will|would|should|has|have)\b/i;
+
+const REQUEST_PREFIX =
+  /^(please\s+)?(tell me about|search( for)?|look up|find( out about)?|google)\s+/i;
+
+function toQuestion(input: string): string {
+  const text = input
+    .trim()
+    .replace(/[?.!\s]+$/, "")
+    .replace(REQUEST_PREFIX, "");
+
+  if (QUESTION_START.test(text)) return `${text}?`;
+  return `What should I know about ${text}?`;
+}
+
 const searchWeb = tool({
   deferLoading: DEFERRED,
   description:
-    "Search Google using a question. Returns the search results title, URL, and text.",
+    "Search Google. Input must be a full question, never just a name or keywords. Returns the search results title, URL, and text.",
   inputSchema: z.object({
-    query: z
+    question: z
       .string()
       .min(1)
       .describe(
-        "The Google search query. Compose a detailed and complete question that covers everything the user wants to know to search for. E.g. 'What is the weather in Tokyo?'",
+        "A full question ending in '?' that covers what the user wants to know. User: 'tell me about Brian Culbertson' -> 'Who is Brian Culbertson and what is he known for?' Never send only 'Brian Culbertson'.",
       ),
   }),
-  execute: async ({ query }) => {
+  execute: async ({ question }) => {
+    const query = toQuestion(question);
     let tabId: number | undefined;
 
     try {

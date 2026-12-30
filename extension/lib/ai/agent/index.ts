@@ -14,6 +14,7 @@ import {
   type TaskName,
 } from "./router";
 import { getActiveTab } from "@/lib/browser/tabs";
+import { compactHistory } from "./history";
 
 type RuntimeContext = {
   task: TaskName;
@@ -56,7 +57,7 @@ const Agent = new ToolLoopAgent({
 
     // Few shot prefill
     const activeTab = await getActiveTab();
-    const prefillMessages: ModelMessage[] = activeTab
+    const seedMessages: ModelMessage[] = activeTab
       ? [
           {
             role: "user",
@@ -83,11 +84,13 @@ const Agent = new ToolLoopAgent({
       emptyMessages: "remove",
     });
 
-    console.log("prunedMessages:", prunedMessages);
+    const compactedMessages = compactHistory(prunedMessages);
+
+    console.log("prunedMessages:", compactedMessages);
 
     return {
       ...settings,
-      messages: [...prefillMessages, ...prunedMessages],
+      messages: [...seedMessages, ...compactedMessages],
       instructions: [instructions, ...skills].filter(Boolean).join("\n\n"),
       tools: availableTools,
       runtimeContext: {

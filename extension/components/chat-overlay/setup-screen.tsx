@@ -31,7 +31,7 @@ export default function SetupScreen({
     <Surface
       animation="slide-down"
       className={cn(
-        "p-6 w-100 flex flex-col gap-2 font-medium row-start-2",
+        "p-8 w-100 flex flex-col gap-2 font-medium row-start-2",
         className,
       )}
     >
@@ -41,6 +41,7 @@ export default function SetupScreen({
             <AnimatePresence mode="wait" initial={false}>
               <motion.p
                 key={PHRASES[phraseIndex]}
+                className="text-lg font-medium"
                 initial={{ opacity: 0, y: 6, filter: "blur(4px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
@@ -50,13 +51,13 @@ export default function SetupScreen({
               </motion.p>
             </AnimatePresence>
           </div>
-          <p className="text-2xl font-medium">{progress}%</p>
+          <p className="text-4xl">{progress}%</p>
         </div>
       </div>
 
-      <div className="flex w-full items-center justify-between">
-        {Array.from({ length: 32 }, (_, i) => {
-          const isActive = i < Math.round((progress / 100) * 32);
+      <div className="flex w-full items-center justify-between gap-0.5">
+        {Array.from({ length: 24 }, (_, i) => {
+          const isActive = i < Math.round((progress / 100) * 24);
           return (
             <motion.div
               key={i}
@@ -65,13 +66,13 @@ export default function SetupScreen({
               }}
               transition={{
                 duration: isActive ? 0.24 : 0,
-                delay: i * 0.05,
+                delay: i * 0.04,
                 repeat: Infinity,
                 repeatType: "loop",
               }}
               className={cn(
-                "w-1.5 h-3.5 rounded-full transition-all duration-700",
-                isActive ? "bg-[#00E5BF]" : "bg-zinc-50/20 h-1.5",
+                "w-full h-6 rounded-full transition-all duration-700",
+                isActive ? "bg-[#00E5BF]" : "bg-zinc-100/20 h-2 translate-y-2",
               )}
             />
           );

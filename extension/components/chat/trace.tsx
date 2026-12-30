@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { motion } from "motion/react";
+import { motion, useMotionValue } from "motion/react";
 import Markdown from "../markdown";
 import {
   isReasoningUIPart,
@@ -45,28 +45,54 @@ function TraceLoader({ complexity = "medium" }: { complexity?: Complexity }) {
   const color = COMPLEXITY_METER[complexity];
 
   return (
-    <p key="trace-loader" className="flex items-center gap-2 p-3 pb-0">
+    <div key="trace-loader" className="flex items-center gap-2 p-3 pb-0">
       <RipplingText text={rippleVerb ?? ""} />
-      <span
-        className="flex items-center gap-1"
+      <div
+        className="flex items-center gap-0.5"
         aria-label={`${complexity} complexity`}
       >
-        {COMPLEXITY_LEVELS.map((level, i) => (
-          <motion.div
-            key={level}
-            initial={{ opacity: 0, filter: "blur(4px)", x: -2, height: 6 }}
-            animate={{ opacity: 1, filter: "blur(0px)", x: 0, height: 14 }}
-            transition={{ duration: 0.2, delay: i * 0.16 + 0.2 }}
-            className={cn(
-              "w-1.5 rounded-full",
-              i <= active ? color : "bg-zinc-50/20",
-            )}
-          />
-        ))}
-      </span>
-    </p>
+        {COMPLEXITY_LEVELS.map((level, i) => {
+          const isActive = i <= active;
+          return (
+            <motion.div
+              key={level}
+              initial={{
+                opacity: 0,
+                filter: "blur(4px)",
+                x: 0,
+                height: 8,
+                y: 8,
+              }}
+              animate={{
+                opacity: isActive ? [0, 4, 0.6, 0.9, 1, 0.5, 0.7, 0.3, 1] : 1,
+                filter: "blur(0px)",
+                x: 0,
+                height: 16,
+                y: 0,
+              }}
+              transition={{
+                duration: 0.2,
+                delay: i * 0.08 + 0.24,
+                ...(isActive && {
+                  opacity: {
+                    duration: 0.6,
+                    repeat: Infinity,
+                    delay: i * 0.08 + 0.24,
+                  },
+                }),
+              }}
+              className={cn(
+                "w-2 rounded-full",
+                isActive ? color : "bg-zinc-100/20",
+              )}
+            />
+          );
+        })}
+      </div>
+    </div>
   );
 }
+
 export default function Trace({
   parts,
   hasResponse,
@@ -234,7 +260,7 @@ const ToolStep = ({ part }: { part: ToolUIPart }) => {
     case "search_web": {
       const query = (
         part.input as Partial<Tools["search_web"]["input"]> | undefined
-      )?.query;
+      )?.question;
 
       const verb =
         status === "done"

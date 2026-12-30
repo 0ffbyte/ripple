@@ -1,5 +1,6 @@
 import { useState, type ComponentProps } from "react";
 import { Streamdown } from "streamdown";
+import DraftBlock from "./draft-block";
 import "streamdown/styles.css";
 
 function CodeBlock({ className, children, ...props }: ComponentProps<"code">) {
@@ -11,7 +12,7 @@ function CodeBlock({ className, children, ...props }: ComponentProps<"code">) {
   if (!lang && !code.includes("\n")) {
     return (
       <code
-        className="rounded-lg bg-zinc-900/60 px-1 py-0.5 text-sm"
+        className="squircle-[28px] bg-zinc-800/20 px-1 py-0.5 text-sm"
         {...props}
       >
         {children}
@@ -26,14 +27,14 @@ function CodeBlock({ className, children, ...props }: ComponentProps<"code">) {
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-2xl">
-      <div className="flex items-center justify-between bg-zinc-900/60 p-3 pb-0 text-xs">
+    <div className="my-4 overflow-hidden squircle-[28px]">
+      <div className="flex items-center justify-between bg-zinc-800/20 p-3 pb-0 text-xs">
         <span className="uppercase opacity-60">{lang ?? "text"}</span>
         <button onClick={copy} className="opacity-70 hover:opacity-100">
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-xs bg-zinc-900/60">
+      <pre className="overflow-x-auto p-3 text-xs bg-zinc-800/20">
         <code className={className}>{code}</code>
       </pre>
     </div>
@@ -42,7 +43,7 @@ function CodeBlock({ className, children, ...props }: ComponentProps<"code">) {
 
 function TableBlock({ children, ...props }: ComponentProps<"table">) {
   return (
-    <div className="my-4 py-1 overflow-x-auto rounded-2xl bg-zinc-900/60">
+    <div className="my-4 py-1 overflow-x-auto squircle-[28px] bg-zinc-800/28">
       <table
         {...props}
         className="min-w-full text-sm border-separate border-spacing-0 bg-transparent"
@@ -81,6 +82,12 @@ function OrderedList({ className, children, ...props }: ComponentProps<"ol">) {
   );
 }
 
+function HorizontalRule({ className, ...props }: ComponentProps<"hr">) {
+  return (
+    <hr className={`my-6 border-zinc-100/20 ${className ?? ""}`} {...props} />
+  );
+}
+
 // Keep this outside the component so it stays referentially stable
 const components = {
   code: CodeBlock,
@@ -89,7 +96,12 @@ const components = {
   p: Paragraph,
   ul: UnorderedList,
   ol: OrderedList,
+  hr: HorizontalRule,
+  draft: DraftBlock,
 };
+
+// Keep these outside the component so they stay stable between tokens
+const allowedTags = { draft: ["title"] };
 
 export default function Markdown({
   id,
@@ -109,6 +121,7 @@ export default function Markdown({
       animated
       isAnimating={streaming}
       caret={caret ? "circle" : undefined}
+      allowedTags={allowedTags}
     >
       {value}
     </Streamdown>
