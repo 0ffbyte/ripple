@@ -81,7 +81,7 @@ export default function Surface({
         ...spring,
         width: { type: "spring", stiffness: 300, damping: 16, delay: 0.36 },
       }}
-      className={cn("relative isolate", className)}
+      className={cn("relative isolate")}
       {...props}
     >
       {/* background */}
@@ -106,7 +106,10 @@ export default function Surface({
       />
 
       <motion.div
-        className="relative flex h-full min-h-0 w-full squircle-[48px] overflow-clip flex-col gap-[inherit]"
+        className={cn(
+          "relative flex h-full min-h-0 w-full squircle-[48px] flex-col gap-[inherit] overflow-clip",
+          className,
+        )}
         initial={HIDDEN}
         animate={VISIBLE}
         transition={enter}
